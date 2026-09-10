@@ -1,0 +1,43 @@
+
+# ==========================================================================
+# requirements.txt
+# Proyecto: Influencia del Fine-Tuning en VideoMAE-base-finetuned-kinetics
+#           para detección automática de violencia en video (RWF-2000 / UCF-Crime)
+#
+# IMPORTANTE - PyTorch con CUDA:
+# La línea --extra-index-url de abajo apunta al build de PyTorch con CUDA 12.1.
+# Tu RTX 3060 soporta CUDA 12.1 con drivers razonablemente actualizados, pero
+# SI "pip install -r requirements.txt" falla o instala una versión sin CUDA,
+# desinstala torch/torchvision y sigue el instalador oficial en:
+#     https://pytorch.org/get-started/locally/
+# (elige tu versión de CUDA según lo que reporte `nvidia-smi`).
+# ==========================================================================
+ 
+--extra-index-url https://download.pytorch.org/whl/cu121
+ 
+# --- Deep Learning / Modelos ---
+torch>=2.2.0
+torchvision>=0.17.0
+transformers==4.45.2
+accelerate>=0.30.0
+ 
+# --- Lectura y procesamiento de video ---
+decord>=0.6.0
+av>=11.0.0
+opencv-python>=4.9.0
+ 
+# --- Métricas y análisis de datos ---
+scikit-learn>=1.4.0
+pandas>=2.2.0
+numpy>=1.26.0
+ 
+# --- Visualización ---
+matplotlib>=3.8.0
+ 
+# --- Utilidades ---
+tqdm>=4.66.0
+
+# --- Etapa 8: prototipo web en tiempo real ---
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+httpx>=0.27.0

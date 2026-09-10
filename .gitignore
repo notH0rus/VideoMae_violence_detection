@@ -1,0 +1,7 @@
+.env
+*.png
+*.csv
+*.json
+/datasets
+/checkpoints
+/__pycache__
