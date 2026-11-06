@@ -69,6 +69,16 @@ def load_results(path):
 
 
 def build_table(t0_data, t1_data):
+    identities = []
+    for data in (t0_data, t1_data):
+        try:
+            identities.append(data["data_info"]["splits"][data["split_used"]]["samples_sha256"])
+        except KeyError as exc:
+            raise ValueError("Resultados sin identidad de datos; repite evaluate.py para ambos modelos.") from exc
+    if identities[0] != identities[1] or t0_data["n_samples"] != t1_data["n_samples"]:
+        raise ValueError("T0 y T1 deben evaluar exactamente las mismas muestras y etiquetas.")
+    if t0_data.get("label_names") != t1_data.get("label_names"):
+        raise ValueError("Los mapeos de clases son diferentes.")
     rows = []
     for label, key in METRIC_ROWS:
         v0 = float(t0_data[key])

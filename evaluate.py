@@ -32,6 +32,8 @@ Entregables que produce este script (con --output_prefix T0 o T1):
 
 import argparse
 import json
+import csv
+import random
 import time
 from pathlib import Path
 
@@ -52,6 +54,8 @@ from torch.utils.data import DataLoader
 from transformers import VideoMAEForVideoClassification
 
 from video_dataset import ViolenceVideoDataset, collate_skip_none
+
+from experiment_utils import file_sha256, inspect_manifest
 
 LABEL_NAMES = ["non_violence", "violence"]
 
@@ -88,16 +92,16 @@ def parse_args():
     p.add_argument(
         "--manifest_path",
         type=str,
-        default="dataset_manifest.csv",
+        default="dataset_manifest_rwf_clean.csv",
         help="Ruta al manifiesto CSV de la Etapa 1.",
     )
     p.add_argument(
         "--split",
         type=str,
-        default="test",
+        default="val",
         help=(
             "Valor de la columna 'split' del manifiesto a usar como set de "
-            "evaluación (por defecto 'test'). Útil si tu manifiesto de la "
+            "evaluación (por defecto 'val', validación interna). Si el manifiesto de la "
             "Etapa 1 solo tiene 'train'/'val' y todavía no separaste un "
             "split de test dedicado: en ese caso pasa --split val."
         ),
@@ -120,8 +124,9 @@ def parse_args():
         "--error_log_path",
         type=str,
         default="dataset_errors.log",
-        help="Log de videos que fallan al cargarse (se descartan del test).",
+        help="Log de videos que fallan al cargarse; por defecto se detiene la evaluación.",
     )
+    p.add_argument("--seed", type=int, default=42)
     return p.parse_args()
 
 
@@ -165,7 +170,7 @@ def build_model(model_path, base_model_name, num_labels=2):
             label2id=label2id,
             ignore_mismatched_sizes=True,
         )
-        checkpoint = torch.load(model_path, map_location="cpu")
+        checkpoint = torch.load(model_path, map_location="cpu", weights_only=True)
         missing, unexpected = model.load_state_dict(
             checkpoint["model_state_dict"], strict=True
         )
@@ -184,6 +189,10 @@ def build_model(model_path, base_model_name, num_labels=2):
         )
         return model, {
             "loaded_from": "raw_checkpoint",
+            "run_id": checkpoint.get("run_id"),
+            "training_args": checkpoint.get("args"),
+            "training_data_info": checkpoint.get("data_info"),
+            "checkpoint_sha256": file_sha256(model_path),
             "checkpoint_epoch": epoch,
             "checkpoint_val_loss": val_loss,
             "checkpoint_freeze_info": freeze_info,
@@ -297,8 +306,18 @@ def plot_confusion_matrix(cm, output_path, title):
 
 def main():
     args = parse_args()
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    data_info = inspect_manifest(args.manifest_path, [args.split])
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+
+    for name in (f"resultados_{args.output_prefix}.json",
+                 f"matriz_confusion_{args.output_prefix}.png",
+                 f"predicciones_{args.output_prefix}.csv"):
+        if (output_dir / name).exists():
+            raise FileExistsError(f"Resultado existente: {output_dir / name}")
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     use_amp = device.type == "cuda"
@@ -334,6 +353,20 @@ def main():
     )
 
     metrics = compute_metrics(y_true, y_pred)
+    if len(y_true) != len(test_dataset):
+        raise RuntimeError("La evaluación no cubrió todas las muestras solicitadas.")
+    metrics["seed"] = args.seed
+    metrics["evaluation_role"] = "internal_validation" if args.split == "val" else "evaluation"
+    metrics["data_info"] = data_info
+    metrics["n_requested"] = len(test_dataset)
+    metrics["n_discarded"] = len(test_dataset) - len(y_true)
+    predictions_path = output_dir / f"predicciones_{args.output_prefix}.csv"
+    with predictions_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["path", "label", "prediction", "probability_violence"])
+        for sample, label, prediction, probability in zip(test_dataset.samples, y_true, y_pred, y_prob):
+            writer.writerow([sample["path"], int(label), int(prediction), float(probability)])
+    metrics["predictions_path"] = str(predictions_path)
     metrics["model_path"] = str(args.model_path)
     metrics["load_info"] = load_info
     metrics["manifest_path"] = str(args.manifest_path)

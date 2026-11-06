@@ -137,7 +137,7 @@ class ViolenceDetector:
                 f"{type(checkpoint)}. Ajusta _load_checkpoint_into_model() en inference.py."
             )
 
-        missing, unexpected = self.model.load_state_dict(state_dict, strict=False)
+        missing, unexpected = self.model.load_state_dict(state_dict, strict=True)
         if missing:
             print(
                 f"⚠️  Advertencia: {len(missing)} parámetros del modelo no se "
