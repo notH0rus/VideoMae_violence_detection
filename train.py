@@ -37,10 +37,10 @@ entrenamiento completo):
     python train.py --dry_run
 
 Entregables:
-    checkpoints/best_model.pt        <- checkpoint "crudo" (state_dict + metadata)
-    checkpoints/best_model_hf/       <- mismo mejor modelo en formato HuggingFace
+    runs/<experimento>/checkpoints/best_model.pt        <- checkpoint "crudo" (state_dict + metadata)
+    runs/<experimento>/checkpoints/best_model_hf/       <- mismo mejor modelo en formato HuggingFace
                                          (para reutilizar directo en evaluate.py, Etapa 6)
-    historial_entrenamiento.csv      <- epoch, train_loss, val_loss, tiempo_epoca_seg
+    runs/<experimento>/historial_entrenamiento.csv <- epoch, train_loss, val_loss, tiempo_epoca_seg
 
     python train.py \
     --epochs 15 \
@@ -55,6 +55,12 @@ Entregables:
 import argparse
 import csv
 import time
+import json
+import math
+import random
+from datetime import datetime, timezone
+
+import numpy as np
 from pathlib import Path
 
 import torch
@@ -63,6 +69,8 @@ from torch.utils.data import DataLoader, Subset
 from transformers import VideoMAEForVideoClassification, get_linear_schedule_with_warmup
 
 from video_dataset import ViolenceVideoDataset, collate_skip_none
+
+from experiment_utils import inspect_manifest
 
 LABEL_NAMES = ["non_violence", "violence"]
 
@@ -82,15 +90,15 @@ def parse_args():
         default="MCG-NJU/videomae-base-finetuned-kinetics",
         help="Checkpoint base de HuggingFace desde el que se parte el Fine-Tuning.",
     )
-    p.add_argument("--manifest_path", type=str, default="dataset_manifest.csv")
+    p.add_argument("--manifest_path", type=str, default="dataset_manifest_rwf_clean.csv")
     p.add_argument("--train_split", type=str, default="train")
     p.add_argument(
         "--val_split",
         type=str,
         default="val",
         help=(
-            "Split usado para validación durante el entrenamiento (early "
-            "stopping / selección de mejor checkpoint). Con el manifiesto "
+            "Split usado para validación durante el entrenamiento ("
+            "selección de mejor checkpoint). Con el manifiesto "
             "actual (train/val, sin test) esto es 'val'."
         ),
     )
@@ -177,8 +185,9 @@ def parse_args():
     p.add_argument("--error_log_path", type=str, default="dataset_errors.log")
 
     # Salidas
-    p.add_argument("--checkpoint_dir", type=str, default="checkpoints")
-    p.add_argument("--history_csv", type=str, default="historial_entrenamiento.csv")
+    p.add_argument("--run_dir", default=None, help="Carpeta nueva para todos los resultados del experimento.")
+    p.add_argument("--checkpoint_dir", type=str, default=None)
+    p.add_argument("--history_csv", type=str, default=None)
 
     # Dry run
     p.add_argument(
@@ -313,6 +322,7 @@ def build_dataloaders(args):
         split=args.train_split,
         augment=True,
         error_log_path=args.error_log_path,
+        model_name=args.model_name,
     )
     val_dataset = ViolenceVideoDataset(
         manifest_path=args.manifest_path,
@@ -373,9 +383,10 @@ def run_train_epoch(
     model.train()
     loss_fn = nn.CrossEntropyLoss()
     total_loss = 0.0
-    n_batches = 0
+    n_samples = 0
 
     optimizer.zero_grad(set_to_none=True)
+    group_samples = 0
     for step, (pixel_values, labels) in enumerate(loader):
         pixel_values = pixel_values.to(device, non_blocking=True)
         labels = labels.to(device, non_blocking=True)
@@ -383,34 +394,46 @@ def run_train_epoch(
         with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
             outputs = model(pixel_values=pixel_values)
             loss = loss_fn(outputs.logits, labels)
-            loss_to_backward = loss / grad_accum_steps
+            loss_to_backward = loss * labels.numel()
 
         if use_amp:
             scaler.scale(loss_to_backward).backward()
         else:
             loss_to_backward.backward()
 
+        group_samples += labels.numel()
         is_last_batch = step == len(loader) - 1
         if (step + 1) % grad_accum_steps == 0 or is_last_batch:
             if use_amp:
                 scaler.unscale_(optimizer)
+                for parameter in model.parameters():
+                    if parameter.grad is not None:
+                        parameter.grad.div_(group_samples)
                 torch.nn.utils.clip_grad_norm_(
                     (p for p in model.parameters() if p.requires_grad), max_grad_norm
                 )
+                old_scale = scaler.get_scale()
                 scaler.step(optimizer)
                 scaler.update()
+                did_step = scaler.get_scale() >= old_scale
             else:
+                for parameter in model.parameters():
+                    if parameter.grad is not None:
+                        parameter.grad.div_(group_samples)
                 torch.nn.utils.clip_grad_norm_(
                     (p for p in model.parameters() if p.requires_grad), max_grad_norm
                 )
                 optimizer.step()
-            scheduler.step()
+                did_step = True
+            if did_step:
+                scheduler.step()
             optimizer.zero_grad(set_to_none=True)
+            group_samples = 0
 
-        total_loss += loss.item()
-        n_batches += 1
+        total_loss += loss.item() * labels.numel()
+        n_samples += labels.numel()
 
-    return total_loss / max(n_batches, 1)
+    return total_loss / max(n_samples, 1)
 
 
 @torch.no_grad()
@@ -418,7 +441,7 @@ def run_val_epoch(model, loader, device, use_amp):
     model.eval()
     loss_fn = nn.CrossEntropyLoss()
     total_loss = 0.0
-    n_batches = 0
+    n_samples = 0
 
     for pixel_values, labels in loader:
         pixel_values = pixel_values.to(device, non_blocking=True)
@@ -428,10 +451,10 @@ def run_val_epoch(model, loader, device, use_amp):
             outputs = model(pixel_values=pixel_values)
             loss = loss_fn(outputs.logits, labels)
 
-        total_loss += loss.item()
-        n_batches += 1
+        total_loss += loss.item() * labels.numel()
+        n_samples += labels.numel()
 
-    return total_loss / max(n_batches, 1)
+    return total_loss / max(n_samples, 1)
 
 
 # ---------------------------------------------------------------------------
@@ -441,12 +464,46 @@ def run_val_epoch(model, loader, device, use_amp):
 
 def main():
     args = parse_args()
+    if args.train_split == args.val_split:
+        raise ValueError("Entrenamiento y validación deben ser splits diferentes.")
+    if min(args.epochs, args.batch_size, args.gradient_accumulation_steps,
+           args.dry_run_train_samples, args.dry_run_val_samples) < 1:
+        raise ValueError("Épocas, batch y acumulación deben ser positivos.")
+    if not 0 <= args.warmup_ratio <= 1 or args.lr <= 0 or args.num_workers < 0:
+        raise ValueError("Configuración de optimización o workers inválida.")
+    random.seed(args.seed)
+    np.random.seed(args.seed)
     torch.manual_seed(args.seed)
-
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
     if args.dry_run:
         args.epochs = 1
         args.gradient_accumulation_steps = 1
         print("[train] --dry_run activo: epochs=1, gradient_accumulation_steps=1.")
+
+    data_info = inspect_manifest(args.manifest_path,
+                                 [args.train_split, args.val_split], check_content=True)
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    run_dir = Path(args.run_dir) if args.run_dir else Path("runs") / (("dry_run_" if args.dry_run else "rwf_") + run_id)
+    if args.dry_run and (args.checkpoint_dir or args.history_csv):
+        raise ValueError("dry_run usa salidas aisladas; no especifiques checkpoint_dir/history_csv.")
+    args.checkpoint_dir = args.checkpoint_dir or str(run_dir / "checkpoints")
+    args.history_csv = args.history_csv or str(run_dir / "historial_entrenamiento.csv")
+    args.error_log_path = str(run_dir / "dataset_errors.log")
+    targets = [Path(args.checkpoint_dir) / "best_model.pt",
+               Path(args.checkpoint_dir) / "best_model_hf",
+               Path(args.checkpoint_dir) / "initial_model.pt", Path(args.history_csv)]
+    if any(path.exists() for path in targets):
+        raise FileExistsError("La salida ya existe; elige un nuevo directorio de experimento.")
+    run_dir.mkdir(parents=True, exist_ok=False)
+    Path(args.history_csv).parent.mkdir(parents=True, exist_ok=True)
+    (run_dir / "experiment.json").write_text(json.dumps({
+        "run_id": run_id, "args": vars(args), "data_info": data_info,
+        "torch_version": str(torch.__version__),
+        "evaluation_role": "internal_validation",
+    }, indent=2), encoding="utf-8")
+    print(f"[train] Experimento: {run_dir}")
+
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     use_amp = args.fp16 and device.type == "cuda"
@@ -486,14 +543,18 @@ def main():
         f"{freeze_info['total_params']:,} ({freeze_info['trainable_pct']:.2f}%)"
     )
 
+    torch.save({"epoch": 0, "model_state_dict": model.state_dict(),
+                "args": vars(args), "run_id": run_id, "data_info": data_info,
+                "freeze_info": freeze_info}, checkpoint_dir / "initial_model.pt")
+
     trainable_params = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(
         trainable_params, lr=args.lr, weight_decay=args.weight_decay
     )
 
-    steps_per_epoch = max(1, len(train_loader) // args.gradient_accumulation_steps)
+    steps_per_epoch = max(1, math.ceil(len(train_loader) / args.gradient_accumulation_steps))
     total_optimizer_steps = steps_per_epoch * args.epochs
-    warmup_steps = max(1, int(total_optimizer_steps * args.warmup_ratio))
+    warmup_steps = int(total_optimizer_steps * args.warmup_ratio)
     scheduler = get_linear_schedule_with_warmup(
         optimizer,
         num_warmup_steps=warmup_steps,
@@ -548,6 +609,8 @@ def main():
             torch.save(
                 {
                     "epoch": epoch,
+                    "run_id": run_id,
+                    "data_info": data_info,
                     "model_state_dict": model.state_dict(),
                     "optimizer_state_dict": optimizer.state_dict(),
                     "val_loss": val_loss,
@@ -560,17 +623,19 @@ def main():
             # También en formato HuggingFace, para reutilizar directo con
             # evaluate.py --model_path checkpoints/best_model_hf en la Etapa 6.
             model.save_pretrained(best_model_hf_dir)
+            dataset = train_loader.dataset.dataset if args.dry_run else train_loader.dataset
+            dataset.processor.save_pretrained(best_model_hf_dir)
 
-    # CSV de historial de entrenamiento
-    history_csv_path = Path(args.history_csv)
-    with open(history_csv_path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(
-            f, fieldnames=["epoch", "train_loss", "val_loss", "tiempo_epoca_seg"]
-        )
-        writer.writeheader()
-        for row in history_rows:
-            writer.writerow(row)
-    print(f"[train] Historial de entrenamiento guardado en: {history_csv_path}")
+        # CSV de historial de entrenamiento
+        history_csv_path = Path(args.history_csv)
+        with open(history_csv_path, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(
+                f, fieldnames=["epoch", "train_loss", "val_loss", "tiempo_epoca_seg"]
+            )
+            writer.writeheader()
+            for row in history_rows:
+                writer.writerow(row)
+        print(f"[train] Historial de entrenamiento guardado en: {history_csv_path}")
 
     if best_val_loss < float("inf"):
         print(
