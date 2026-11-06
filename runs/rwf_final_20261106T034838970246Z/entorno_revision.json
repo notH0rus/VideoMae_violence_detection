@@ -1,0 +1,26 @@
+{
+  "captured_at_utc": "2026-11-06T05:38:44.457393+00:00",
+  "role": "Entorno de revisión posterior; no inventario histórico del entrenamiento",
+  "python": "3.10.18",
+  "platform": "Linux-7.2.11-arch1-1-x86_64-with-glibc2.44",
+  "packages": {
+    "torch": "2.13.0",
+    "torchvision": "0.28.0",
+    "transformers": "4.45.2",
+    "decord": "0.6.0",
+    "numpy": "2.2.6",
+    "scipy": "1.15.3",
+    "scikit-learn": "1.7.2",
+    "matplotlib": "3.10.9"
+  },
+  "historical_available": {
+    "torch": "2.13.0+cu130",
+    "evaluation_device": "cuda",
+    "fp16_autocast": true
+  },
+  "historical_not_recorded": [
+    "kernel",
+    "driver",
+    "inventario físico de GPU y VRAM durante la ejecución"
+  ]
+}

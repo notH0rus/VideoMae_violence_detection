@@ -32,3 +32,6 @@ __pycache__/
 !/runs/rwf_final_*/*.json
 !/runs/rwf_final_*/*.png
 !/runs/rwf_final_*/README.md
+
+# Documentos y material de trabajo local
+/entregables/

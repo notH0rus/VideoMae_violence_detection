@@ -66,3 +66,15 @@ Los manifiestos publicados conservan las rutas del equipo donde se realizó el e
 ```
 
 Las ejecuciones finales permiten versionar sus CSV, JSON y gráficas; los checkpoints, pruebas breves, logs, cachés y pares de imágenes exploratorias están excluidos mediante `.gitignore`. Los resultados antiguos y de RLVS no se presentan como parte del experimento RWF corregido.
+
+## Análisis complementario del capítulo de resultados
+
+Después del entrenamiento se añadió un análisis exploratorio reproducible:
+
+```bash
+.env/bin/python analyze_rwf.py --run-dir runs/rwf_final_<fecha>
+```
+
+El comando lee las predicciones T0/T1 y genera `analisis_complementario.json`, `comparacion_pareada.csv`, `errores_T1.csv` y `roc_T0_T1.png`. Rechaza muestras duplicadas, etiquetas discrepantes o salidas ya existentes. Registra huellas de entradas/script y versiones del entorno de análisis. ROC-AUC y McNemar son análisis posteriores sobre validación interna, no confirmación independiente de generalización ni de mejora de convergencia.
+
+La ejecución publicada también incluye `revision_errores_T1.csv`: inspección descriptiva asistida de los 16 fotogramas muestreados en seis errores seleccionados por confianza incorrecta. No equivale a una reanotación experta del video completo y no cambia etiquetas ni métricas. `entorno_revision.json` registra el entorno posterior de revisión y no se presenta como inventario histórico del entrenamiento. Los documentos Word revisados se entregan aparte, en `entregables/`.

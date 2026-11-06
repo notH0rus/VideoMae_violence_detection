@@ -1,0 +1,59 @@
+{
+  "n_samples": 394,
+  "roc_auc": {
+    "T0": 0.41771907216494847,
+    "T1": 0.9799742268041237
+  },
+  "paired_table": {
+    "rows": [
+      "T0 acierta",
+      "T0 falla"
+    ],
+    "columns": [
+      "T1 acierta",
+      "T1 falla"
+    ],
+    "counts": [
+      [
+        162,
+        9
+      ],
+      [
+        202,
+        21
+      ]
+    ]
+  },
+  "mcnemar": {
+    "method": "exact bilateral via scipy.stats.binomtest",
+    "discordant_pairs": 211,
+    "corrections": 202,
+    "deteriorations": 9,
+    "pvalue": 1.2216716785155692e-48,
+    "nominal_alpha": 0.05,
+    "interpretation": "Exploratorio posterior; selección sobre validación y dependencia entre clips no controlada."
+  },
+  "t1_errors": 30,
+  "t1_errors_confidence_at_least_0_9": 6,
+  "provenance": {
+    "analysis_time_utc": "2026-11-06T05:36:49.171358+00:00",
+    "script_sha256": "811080282c58c862f27096ca1e5ae3be580d84ba42432cd85709f1763a346003",
+    "input_sha256": {
+      "predicciones_T0_rwf_val.csv": "e9e249f97bcf85bf89df71a0f740fb52ced318e5e3818364b3e70d59f49abbd8",
+      "predicciones_T1_rwf_val.csv": "19299ae318dbab185dd25b0bb1609cd829e0863af2ac3b1fde5e12230f4bfe8b"
+    },
+    "python": "3.10.18",
+    "packages": {
+      "scipy": "1.15.3",
+      "scikit-learn": "1.7.2",
+      "numpy": "2.2.6",
+      "matplotlib": "3.10.9"
+    },
+    "role": "Post hoc analysis; not training environment inventory"
+  },
+  "sources": [
+    "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_auc_score.html",
+    "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html",
+    "https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html"
+  ]
+}
