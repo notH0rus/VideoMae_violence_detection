@@ -1,7 +1,34 @@
-.env
-*.png
-*.csv
-*.json
-/datasets
-/checkpoints
-/__pycache__
+# Entorno y archivos temporales
+.env/
+__pycache__/
+*.py[cod]
+*.log
+.pytest_cache/
+
+# Videos y pesos de modelos
+/datasets/
+/checkpoints/
+*.pt
+*.pth
+*.safetensors
+
+# Artefactos históricos o exploratorios no seleccionados
+/*.png
+/*.csv
+/*.json
+/pairs_t10/
+
+# Manifiestos y auditoría del experimento RWF
+!/dataset_manifest.csv
+!/dataset_manifest_rwf_clean.csv
+!/dataset_manifest_rwf_clean.exclusions.csv
+!/dataset_manifest_rwf_clean.audit.json
+
+# Publicar solo informes de ejecuciones finales, nunca pesos ni dry runs
+/runs/*
+!/runs/rwf_final_*/
+/runs/rwf_final_*/*
+!/runs/rwf_final_*/*.csv
+!/runs/rwf_final_*/*.json
+!/runs/rwf_final_*/*.png
+!/runs/rwf_final_*/README.md
