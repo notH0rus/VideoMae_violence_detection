@@ -18,11 +18,11 @@ Contiene `ViolenceVideoDataset`, un torch.utils.data.Dataset que:
   5. Devuelve (pixel_values, label) donde pixel_values tiene shape
      (num_frames, 3, 224, 224) y label es 0 (non_violence) o 1 (violence).
 
-Manejo de errores: si un video no se puede abrir/leer, el error se registra
-en un archivo de log (`dataset_errors.log` por defecto) junto con la ruta y
-el motivo, y `__getitem__` devuelve None. Usa la función `collate_skip_none`
-provista más abajo como `collate_fn` del DataLoader para que esas muestras
-se descarten del batch en vez de romper el entrenamiiento/exploración.
+Manejo de errores: por defecto strict=True detiene el procesamiento ante
+videos ilegibles, fallos de aumentación o preprocesamiento. strict=False
+permite el comportamiento exploratorio anterior: descartar muestras
+ilegibles mediante collate_skip_none y continuar sin aumentación si falla.
+Los experimentos de entrenamiento/evaluación usan el modo estricto.
 
 NO se implementa aquí el modelo ni el training loop (eso es de otra etapa).
 """
@@ -76,7 +76,7 @@ def augment_clip_train(frames_np):
     # 3. Jitter de color (Brillo y Contraste)
     # Importante para que no memorice la iluminación de una cámara específica
     color_jitter = transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.1)
-    color_params = color_jitter.get_params(
+    order, brightness, contrast, saturation, hue = color_jitter.get_params(
         color_jitter.brightness,
         color_jitter.contrast,
         color_jitter.saturation,
@@ -89,7 +89,15 @@ def augment_clip_train(frames_np):
         if do_flip:
             img = TF.hflip(img)
         # Aplicar el mismo cambio de color a todo el clip
-        img = color_params(img)
+        for operation in order:
+            if operation == 0 and brightness is not None:
+                img = TF.adjust_brightness(img, brightness)
+            elif operation == 1 and contrast is not None:
+                img = TF.adjust_contrast(img, contrast)
+            elif operation == 2 and saturation is not None:
+                img = TF.adjust_saturation(img, saturation)
+            elif operation == 3 and hue is not None:
+                img = TF.adjust_hue(img, hue)
         out.append(np.array(img))
     return out
 
@@ -109,6 +117,7 @@ class ViolenceVideoDataset(Dataset):
         augment=None,
         error_log_path="dataset_errors.log",
         processor=None,
+        strict=True,
     ):
         """
         manifest_path: ruta a dataset_manifest.csv (Etapa 1).
@@ -121,10 +130,12 @@ class ViolenceVideoDataset(Dataset):
         augment: True/False para forzar augmentaciones; si es None (default),
                  se activan automáticamente solo cuando split == "train".
         error_log_path: archivo donde se registran los videos que fallan.
+        strict: detener la ejecución ante errores (default True).
         processor: instancia ya creada de VideoMAEImageProcessor (opcional,
                    útil para no recrearla en cada Dataset si entrenas varios
                    splits en el mismo script).
         """
+        self.strict = strict
         self.manifest_path = Path(manifest_path)
         self.split = split
         self.num_frames = num_frames
@@ -149,7 +160,7 @@ class ViolenceVideoDataset(Dataset):
                     continue
                 label_str = row["label"]
                 if label_str not in LABEL_TO_INT:
-                    continue  # fila con label inesperado, se ignora
+                    raise ValueError(f"Etiqueta desconocida: {label_str!r}")
                 samples.append({"path": row["path"], "label": LABEL_TO_INT[label_str]})
         return samples
 
@@ -193,12 +204,16 @@ class ViolenceVideoDataset(Dataset):
             frames = self._load_video_frames(path)
         except Exception as e:
             self._log_error(path, f"Error al leer video: {e}")
-            return None  # se descarta en el collate_fn (ver collate_skip_none)
+            if self.strict:
+                raise RuntimeError(f"No se pudo leer {path}") from e
+            return None
 
         if self.augment:
             try:
                 frames = augment_clip_train(frames)
             except Exception as e:
+                if self.strict:
+                    raise RuntimeError(f"Falló la aumentación de {path}") from e
                 # Si la augmentación falla por algún motivo, seguimos con
                 # los frames originales sin augmentar en vez de perder la
                 # muestra completa.
@@ -217,6 +232,8 @@ class ViolenceVideoDataset(Dataset):
             )  # (num_frames, 3, 224, 224)
         except Exception as e:
             self._log_error(path, f"Error en VideoMAEImageProcessor: {e}")
+            if self.strict:
+                raise RuntimeError(f"Falló el procesamiento de {path}") from e
             return None
 
         return pixel_values, torch.tensor(label, dtype=torch.long)
