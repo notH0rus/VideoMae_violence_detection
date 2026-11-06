@@ -1,0 +1,2 @@
+# Los CSV son registros originales: conservar bytes y huellas SHA-256 al clonar.
+*.csv -text whitespace=cr-at-eol
