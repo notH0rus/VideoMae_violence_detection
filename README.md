@@ -50,3 +50,19 @@ Los archivos históricos de la raíz y `checkpoints/best_model.pt` se conservan.
 ## Cambios que deben reflejarse en la tesis
 
 Actualizar las cifras tras depuración (1595/394), la exclusión de duplicados, la configuración final y las métricas de la nueva carpeta. Describir la aumentación corregida y separar estos resultados de los anteriores, cuyo registro mostró fallos de aumentación. Mantener RLVS como trabajo pendiente hasta ejecutar la evaluación externa. Esta etapa no modifica el documento de tesis.
+
+
+## Resultados publicados
+
+La [ejecución RWF de 15 épocas](runs/rwf_final_20261106T034838970246Z/README.md) incluye el historial, las predicciones individuales, las métricas T0/T1 y las gráficas. El mejor checkpoint fue el de la época 7: exactitud 92.39 %, precisión 92.08 %, recall 93.00 % y F1 92.54 % sobre 394 videos de validación interna.
+
+Los manifiestos publicados conservan las rutas del equipo donde se realizó el experimento para mantener la trazabilidad de sus huellas. Los videos y los pesos no forman parte del repositorio. En otra máquina, coloca los videos en `datasets/RWF-2000/` y genera manifiestos nuevos sin sobrescribir los registros publicados:
+
+```bash
+.env/bin/python explore_dataset.py --dataset-root datasets/RWF-2000 --manifest-out local_manifest.csv
+.env/bin/python prepare_rwf.py --source local_manifest.csv --output local_manifest_clean.csv
+.env/bin/python train.py --dry_run --manifest_path local_manifest_clean.csv --freeze_layers 10 --num_workers 0
+.env/bin/python run_rwf.py --manifest local_manifest_clean.csv
+```
+
+Las ejecuciones finales permiten versionar sus CSV, JSON y gráficas; los checkpoints, pruebas breves, logs, cachés y pares de imágenes exploratorias están excluidos mediante `.gitignore`. Los resultados antiguos y de RLVS no se presentan como parte del experimento RWF corregido.

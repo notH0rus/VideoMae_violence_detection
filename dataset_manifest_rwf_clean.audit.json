@@ -1,0 +1,25 @@
+{
+  "manifest_sha256": "cf3e8189fc948e94519f22c1956f76c33846c8b370d27bc32fcc58d39cf94dfd",
+  "splits": {
+    "train": {
+      "n_samples": 1595,
+      "samples_sha256": "1e3472c79ded14f4325779b9ea19ca492087762af8ebcdcf3207be3b374df751",
+      "class_counts": {
+        "non_violence": 798,
+        "violence": 797
+      }
+    },
+    "val": {
+      "n_samples": 394,
+      "samples_sha256": "26d191f6cbf049af77af7c626b024c07eb39f3251f0037cde55b7b273516648f",
+      "class_counts": {
+        "non_violence": 194,
+        "violence": 200
+      }
+    }
+  },
+  "exact_content_checked": true,
+  "source_manifest_sha256": "67daba9656bca72f5435d186dcbb06516ccc90452690e3664886caad2ef74e05",
+  "excluded_exact_duplicates": 11,
+  "limitation": "No descarta recodificaciones ni recortes de una misma fuente."
+}

@@ -1,0 +1,53 @@
+{
+  "run_id": "20261106T034853783381Z",
+  "args": {
+    "model_name": "MCG-NJU/videomae-base-finetuned-kinetics",
+    "manifest_path": "/home/horus/Projects/videoMAE-tesis/dataset_manifest_rwf_clean.csv",
+    "train_split": "train",
+    "val_split": "val",
+    "epochs": 15,
+    "batch_size": 2,
+    "gradient_accumulation_steps": 8,
+    "lr": 1e-05,
+    "weight_decay": 0.05,
+    "warmup_ratio": 0.2,
+    "max_grad_norm": 1.0,
+    "freeze_layers": 10,
+    "freeze_embeddings": null,
+    "gradient_checkpointing": true,
+    "fp16": true,
+    "num_workers": 2,
+    "error_log_path": "/home/horus/Projects/videoMAE-tesis/runs/rwf_final_20261106T034838970246Z/dataset_errors.log",
+    "run_dir": "/home/horus/Projects/videoMAE-tesis/runs/rwf_final_20261106T034838970246Z",
+    "checkpoint_dir": "/home/horus/Projects/videoMAE-tesis/runs/rwf_final_20261106T034838970246Z/checkpoints",
+    "history_csv": "/home/horus/Projects/videoMAE-tesis/runs/rwf_final_20261106T034838970246Z/historial_entrenamiento.csv",
+    "dry_run": false,
+    "dry_run_train_samples": 10,
+    "dry_run_val_samples": 4,
+    "seed": 42
+  },
+  "data_info": {
+    "manifest_sha256": "cf3e8189fc948e94519f22c1956f76c33846c8b370d27bc32fcc58d39cf94dfd",
+    "splits": {
+      "train": {
+        "n_samples": 1595,
+        "samples_sha256": "1e3472c79ded14f4325779b9ea19ca492087762af8ebcdcf3207be3b374df751",
+        "class_counts": {
+          "non_violence": 798,
+          "violence": 797
+        }
+      },
+      "val": {
+        "n_samples": 394,
+        "samples_sha256": "26d191f6cbf049af77af7c626b024c07eb39f3251f0037cde55b7b273516648f",
+        "class_counts": {
+          "non_violence": 194,
+          "violence": 200
+        }
+      }
+    },
+    "exact_content_checked": true
+  },
+  "torch_version": "2.13.0+cu130",
+  "evaluation_role": "internal_validation"
+}
