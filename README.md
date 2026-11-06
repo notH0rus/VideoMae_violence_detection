@@ -1,0 +1,52 @@
+# Fine tuning de VideoMAE con RWF-2000
+
+Esta etapa entrena exclusivamente con RWF y mide validación interna. RLVS queda pendiente como evaluación externa. La validación selecciona el checkpoint; sus métricas no equivalen a un test independiente.
+
+## Datos
+
+El manifiesto original `dataset_manifest.csv` conserva los 2000 registros (1600 train y 400 val). La auditoría SHA-256 encontró 11 copias exactas: 5 dentro de train y 6 de val presentes en train. No se borraron videos ni se modificó el original.
+
+El manifiesto activo es `dataset_manifest_rwf_clean.csv`:
+
+| Partición | No violencia | Violencia | Total |
+|---|---:|---:|---:|
+| train | 798 | 797 | 1595 |
+| val | 194 | 200 | 394 |
+
+Las exclusiones están en `dataset_manifest_rwf_clean.exclusions.csv`; el resumen y las huellas del manifiesto están en `dataset_manifest_rwf_clean.audit.json`. Las rutas son absolutas y deberán regenerarse al mover los datos a otro equipo. La auditoría detecta archivos idénticos; no garantiza ausencia de videos recodificados ni de recortes de una misma grabación.
+
+Para reconstruir la depuración con una salida nueva:
+
+```bash
+.env/bin/python prepare_rwf.py --source dataset_manifest.csv --output nuevo_manifest_rwf.csv
+```
+
+## Comprobaciones y ejecución
+
+```bash
+.env/bin/python -m unittest discover -s tests -v
+.env/bin/python train.py --dry_run --freeze_layers 10 --num_workers 0
+.env/bin/python run_rwf.py
+```
+
+El entrenamiento completo necesita CUDA. La ejecución completa usa 15 épocas, batch físico 2, acumulación 8, lr 1e-5, weight decay 0.05, warmup 0.2, 10 bloques congelados y semilla 42. La cabeza binaria y los dos últimos bloques del encoder se entrenan (14 177 282 parámetros; 16.44 %). No hay early stopping: se completan las épocas y se conserva el checkpoint con menor pérdida de validación.
+
+Cada ejecución crea una carpeta nueva en `runs/`. El comando completo genera:
+
+- `experiment.json`: configuración e identidad de datos.
+- `checkpoints/initial_model.pt`: T0 exacto antes de entrenar, con cabeza binaria aleatoria.
+- `checkpoints/best_model.pt` y `checkpoints/best_model_hf/`: mejor modelo y procesador.
+- `historial_entrenamiento.csv`: pérdida ponderada por número de muestras, guardada cada época.
+- `resultados_T0_rwf_val.json` y `resultados_T1_rwf_val.json`: métricas sobre los mismos 394 videos de validación.
+- `predicciones_*.csv`: ruta, etiqueta real, predicción y probabilidad de violencia.
+- matrices de confusión, curva de convergencia y comparación T0/T1.
+
+`--dry_run` también crea una carpeta nueva y nunca utiliza las salidas históricas. Los errores de lectura, aumentación o procesamiento detienen la ejecución. El entrenamiento comprueba rutas y contenido exacto entre particiones antes de cargar el modelo. El comparador exige la misma identidad de muestras y etiquetas para T0/T1.
+
+T0 mide representaciones preentrenadas con una cabeza binaria sin entrenar. La diferencia frente a T1 incluye el aprendizaje de esa cabeza y el ajuste parcial del encoder; no permite separar ambas contribuciones ni afirmar significancia estadística por sí sola.
+
+Los archivos históricos de la raíz y `checkpoints/best_model.pt` se conservan. Para usar el modelo nuevo en `predict.py` o el prototipo, indica explícitamente su ruta; el prototipo acepta la variable `CHECKPOINT_PATH`.
+
+## Cambios que deben reflejarse en la tesis
+
+Actualizar las cifras tras depuración (1595/394), la exclusión de duplicados, la configuración final y las métricas de la nueva carpeta. Describir la aumentación corregida y separar estos resultados de los anteriores, cuyo registro mostró fallos de aumentación. Mantener RLVS como trabajo pendiente hasta ejecutar la evaluación externa. Esta etapa no modifica el documento de tesis.
