@@ -1,0 +1,67 @@
+{
+  "role": "Comparación exploratoria de aprendizaje; criterio elegido con conocimiento del historial RWF anterior.",
+  "manifest": "/home/horus/Projects/videoMAE-tesis/dataset_manifest_rwf_clean.csv",
+  "data_info": {
+    "manifest_sha256": "cf3e8189fc948e94519f22c1956f76c33846c8b370d27bc32fcc58d39cf94dfd",
+    "splits": {
+      "train": {
+        "n_samples": 1595,
+        "samples_sha256": "1e3472c79ded14f4325779b9ea19ca492087762af8ebcdcf3207be3b374df751",
+        "class_counts": {
+          "non_violence": 798,
+          "violence": 797
+        }
+      },
+      "val": {
+        "n_samples": 394,
+        "samples_sha256": "26d191f6cbf049af77af7c626b024c07eb39f3251f0037cde55b7b273516648f",
+        "class_counts": {
+          "non_violence": 194,
+          "violence": 200
+        }
+      }
+    },
+    "exact_content_checked": true
+  },
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+  ],
+  "epochs": 15,
+  "criterion_val_loss": 0.3,
+  "consecutive_epochs": 2,
+  "primary_endpoint": "Época de confirmación del criterio; restringida a 15 si no se alcanza. Censura indicada por separado.",
+  "primary_test": "Prueba de signos exacta bilateral entre semillas pareadas, sin empates, alfa nominal 0.05.",
+  "secondary_endpoints": [
+    "pasos y segundos hasta el criterio o fin del presupuesto",
+    "área media de pérdida de validación",
+    "mejor pérdida"
+  ],
+  "training_modes": [
+    "classifier_only",
+    "partial"
+  ],
+  "processor_path": "/home/horus/Projects/videoMAE-tesis/runs/rwf_final_20261106T034838970246Z/checkpoints/best_model_hf",
+  "processor_sha256": "4bc9b255ff212041bc28127d4fa0ae1630abca52bb2d882f3e4c0b9e5b763f06",
+  "model_revision": "488eb9a0565f257b32866000305c8178965eb9f64b",
+  "configuration": {
+    "batch_size": 2,
+    "gradient_accumulation_steps": 8,
+    "lr": 1e-05,
+    "weight_decay": 0.05,
+    "warmup_ratio": 0.2,
+    "freeze_layers": 10,
+    "num_workers": 2
+  },
+  "code_sha256": {
+    "train.py": "fa758d5c24a1404d73d336031af19b11512a24dcba8af2405e2545b0e8bf2a47",
+    "video_dataset.py": "61e3c9e44aa4237c0d7c1bdb2f11c3ada826e812c09aaaddf6eb70d1af2e1711",
+    "experiment_utils.py": "aa1ef7f1f5c1a21f0180406bcbdb7606d474a25f8f4d6c00490fabdb40f4edfc",
+    "run_convergence.py": "9dc4c2ccd736649456f5a422072537b97c0f22459696f932eb948f256ff3eaa0",
+    "analyze_convergence.py": "1b14527b4a7e52dd5289a32f9f570a62a7570de1a5d89b21b55dd1fc8baeac30"
+  }
+}

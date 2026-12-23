@@ -1,0 +1,46 @@
+{
+  "status": "interrumpido por plazo del usuario",
+  "records": [
+    {
+      "seed": 42,
+      "mode": "classifier_only",
+      "attained": false,
+      "attainment_epoch": null,
+      "restricted_epoch": 15,
+      "restricted_epoch_sec": 1965.9191420078278,
+      "restricted_completed_steps": 1498,
+      "mean_val_loss": 0.6234755263629385,
+      "best_val_loss": 0.573531252478585,
+      "best_epoch": 15
+    },
+    {
+      "seed": 42,
+      "mode": "partial",
+      "attained": true,
+      "attainment_epoch": 4,
+      "restricted_epoch": 4,
+      "restricted_epoch_sec": 790.6599910259247,
+      "restricted_completed_steps": 398,
+      "mean_val_loss": 0.23425941843542172,
+      "best_val_loss": 0.18185775413125904,
+      "best_epoch": 6
+    },
+    {
+      "seed": 43,
+      "mode": "partial",
+      "attained": true,
+      "attainment_epoch": 4,
+      "restricted_epoch": 4,
+      "restricted_epoch_sec": 644.3860599994659,
+      "restricted_completed_steps": 398,
+      "mean_val_loss": 0.2328621677249303,
+      "best_val_loss": 0.1878314635475275,
+      "best_epoch": 6
+    }
+  ],
+  "completed_runs": 3,
+  "completed_pairs": 1,
+  "planned_pairs": 6,
+  "planned_test_performed": false,
+  "interpretation": "Resultados descriptivos incompletos; HE1 sin confirmación comparativa estadística."
+}

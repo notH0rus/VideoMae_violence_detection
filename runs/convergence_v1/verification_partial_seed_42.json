@@ -1,0 +1,11 @@
+{
+  "mode": "partial",
+  "run_id": "20261106T174442299451Z",
+  "epoch": 6,
+  "initial_state_sha256": "96509194ac8a030d5aab6511b93c9b5e524692855d16616b890e9d218a66d082",
+  "best_checkpoint_sha256": "b0b4f5edf41793842b76bb8e63b7dfeca00706ee6479017059d0a917aa5f60bc",
+  "n_changed_tensors": 34,
+  "frozen_tensors_unchanged": true,
+  "all_intended_modules_updated": true,
+  "hf_equals_raw": true
+}

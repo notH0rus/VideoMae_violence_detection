@@ -1,0 +1,13 @@
+{
+  "stopped_utc": "2026-11-06T19:25:15.986296+00:00",
+  "reason": "Plazo solicitado por el usuario de diez minutos; no continuar las réplicas restantes.",
+  "completed_runs": [
+    "classifier_only_seed_42",
+    "partial_seed_42",
+    "partial_seed_43"
+  ],
+  "interrupted_run": "classifier_only_seed_43",
+  "planned_seed_pairs": 6,
+  "completed_seed_pairs": 1,
+  "interpretation": "Comparación exploratoria incompleta. No se calcula la prueba planeada de seis pares ni se confirma HE1."
+}

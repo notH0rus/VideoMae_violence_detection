@@ -1,0 +1,9 @@
+{
+  "protocol_sha256": "4aa34063fb93ebff13f15dcea3a4c026ee108946492c9c87c10c47564e0a7e7c",
+  "first_training_environment": "classifier_only_seed_42/entorno.json",
+  "note": "La fecha de inicio está en el entorno del primer entrenamiento; no es un registro público.",
+  "gpu_smoke_test_changed_tensors": [
+    "classifier.weight",
+    "classifier.bias"
+  ]
+}

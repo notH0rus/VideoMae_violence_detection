@@ -1,0 +1,6 @@
+{
+  "epochs_completed": 15,
+  "best_val_loss": 0.18185775413125904,
+  "cumulative_epoch_sec": 2918.2290341854095,
+  "completed_optimizer_steps": 1498
+}

@@ -1,0 +1,13 @@
+{
+  "state_dict_sha256": "96509194ac8a030d5aab6511b93c9b5e524692855d16616b890e9d218a66d082",
+  "initial_checkpoint_sha256": "8403ce0d86bc49720c40f9b54fcfda99ad83ef46598ca0b41f79c76342ee5b71",
+  "freeze_info": {
+    "n_encoder_layers": 12,
+    "frozen_layers": 12,
+    "embeddings_frozen": true,
+    "total_params": 86228738,
+    "trainable_params": 1538,
+    "trainable_pct": 0.001783628098558047,
+    "training_mode": "classifier_only"
+  }
+}

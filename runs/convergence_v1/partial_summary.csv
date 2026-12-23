@@ -1,0 +1,4 @@
+seed,mode,attained,attainment_epoch,restricted_epoch,restricted_epoch_sec,restricted_completed_steps,mean_val_loss,best_val_loss,best_epoch
+42,classifier_only,False,,15,1965.9191420078278,1498,0.6234755263629385,0.573531252478585,15
+42,partial,True,4,4,790.6599910259247,398,0.23425941843542172,0.18185775413125904,6
+43,partial,True,4,4,644.3860599994659,398,0.2328621677249303,0.1878314635475275,6

@@ -1,0 +1,2 @@
+epoch,train_loss,val_loss,tiempo_epoca_seg,cumulative_epoch_sec,scheduled_optimizer_steps,completed_optimizer_steps
+1,0.6904880057307994,0.6739458577887056,145.36685872077942,145.36685872077942,100,99
