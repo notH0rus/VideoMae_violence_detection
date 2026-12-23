@@ -70,7 +70,7 @@ from transformers import VideoMAEForVideoClassification, get_linear_schedule_wit
 
 from video_dataset import ViolenceVideoDataset, collate_skip_none
 
-from experiment_utils import inspect_manifest
+from experiment_utils import inspect_manifest, file_sha256, state_dict_sha256, environment_info, write_json
 
 LABEL_NAMES = ["non_violence", "violence"]
 
@@ -204,6 +204,10 @@ def parse_args():
     p.add_argument("--dry_run_val_samples", type=int, default=4)
 
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument('--training_mode', choices=['partial', 'classifier_only'], default='partial')
+    p.add_argument('--initial_checkpoint', default=None, help='Estado inicial exacto para una comparación pareada.')
+    p.add_argument('--model_revision', default=None)
+    p.add_argument('--processor_path', default=None)
 
     return p.parse_args()
 
@@ -276,7 +280,8 @@ def apply_partial_freeze(model, freeze_layers, freeze_embeddings=None):
     }
 
 
-def build_model(model_name, freeze_layers, freeze_embeddings, gradient_checkpointing):
+def build_model(model_name, freeze_layers, freeze_embeddings, gradient_checkpointing,
+                training_mode='partial', initial_checkpoint=None, revision=None):
     id2label = {i: name for i, name in enumerate(LABEL_NAMES)}
     label2id = {name: i for i, name in enumerate(LABEL_NAMES)}
     model = VideoMAEForVideoClassification.from_pretrained(
@@ -285,11 +290,26 @@ def build_model(model_name, freeze_layers, freeze_embeddings, gradient_checkpoin
         id2label=id2label,
         label2id=label2id,
         ignore_mismatched_sizes=True,
+        revision=revision,
     )
 
     freeze_info = apply_partial_freeze(model, freeze_layers, freeze_embeddings)
+    if initial_checkpoint:
+        checkpoint = torch.load(initial_checkpoint, map_location='cpu', weights_only=True)
+        if checkpoint.get('epoch') != 0:
+            raise ValueError('La comparación debe comenzar en un checkpoint de época cero.')
+        model.load_state_dict(checkpoint['model_state_dict'], strict=True)
+    if training_mode == 'classifier_only':
+        for parameter in model.parameters():
+            parameter.requires_grad = False
+        for parameter in model.classifier.parameters():
+            parameter.requires_grad = True
+        freeze_info.update(frozen_layers=len(model.videomae.encoder.layer), embeddings_frozen=True,
+                           trainable_params=sum(p.numel() for p in model.parameters() if p.requires_grad))
+        freeze_info['trainable_pct'] = 100 * freeze_info['trainable_params'] / freeze_info['total_params']
+    freeze_info['training_mode'] = training_mode
 
-    if gradient_checkpointing:
+    if gradient_checkpointing and training_mode != 'classifier_only':
         model.gradient_checkpointing_enable()
         if freeze_layers > 0 or freeze_info["embeddings_frozen"]:
             # Gotcha conocido de HF/PEFT: si las primeras capas están
@@ -317,12 +337,16 @@ def build_model(model_name, freeze_layers, freeze_embeddings, gradient_checkpoin
 
 
 def build_dataloaders(args):
+    from transformers import VideoMAEImageProcessor
+    processor = VideoMAEImageProcessor.from_pretrained(args.processor_path or args.model_name,
+                                                       revision=args.model_revision)
     train_dataset = ViolenceVideoDataset(
         manifest_path=args.manifest_path,
         split=args.train_split,
         augment=True,
         error_log_path=args.error_log_path,
         model_name=args.model_name,
+        processor=processor,
     )
     val_dataset = ViolenceVideoDataset(
         manifest_path=args.manifest_path,
@@ -352,6 +376,7 @@ def build_dataloaders(args):
         num_workers=args.num_workers,
         collate_fn=collate_skip_none,
         drop_last=False,
+        generator=torch.Generator().manual_seed(args.seed),
     )
     val_loader = DataLoader(
         val_dataset,
@@ -360,6 +385,7 @@ def build_dataloaders(args):
         num_workers=args.num_workers,
         collate_fn=collate_skip_none,
         drop_last=False,
+        generator=torch.Generator().manual_seed(args.seed + 100000),
     )
     return train_loader, val_loader
 
@@ -466,6 +492,9 @@ def main():
     args = parse_args()
     if args.train_split == args.val_split:
         raise ValueError("Entrenamiento y validación deben ser splits diferentes.")
+    if args.num_workers == 0 and args.initial_checkpoint:
+        # La comparación usa workers para aislar la aleatoriedad de aumentación de la del modelo.
+        raise ValueError('Para comparación pareada usa al menos un worker.')
     if min(args.epochs, args.batch_size, args.gradient_accumulation_steps,
            args.dry_run_train_samples, args.dry_run_val_samples) < 1:
         raise ValueError("Épocas, batch y acumulación deben ser positivos.")
@@ -502,6 +531,7 @@ def main():
         "torch_version": str(torch.__version__),
         "evaluation_role": "internal_validation",
     }, indent=2), encoding="utf-8")
+    write_json(run_dir / 'entorno.json', environment_info())
     print(f"[train] Experimento: {run_dir}")
 
 
@@ -532,8 +562,14 @@ def main():
         args.freeze_layers,
         args.freeze_embeddings,
         args.gradient_checkpointing,
+        training_mode=args.training_mode, initial_checkpoint=args.initial_checkpoint,
+        revision=args.model_revision,
     )
     model.to(device)
+    write_json(run_dir / 'initial_identity.json', {
+        'state_dict_sha256': state_dict_sha256(model.state_dict()),
+        'initial_checkpoint_sha256': file_sha256(args.initial_checkpoint) if args.initial_checkpoint else None,
+        'freeze_info': freeze_info})
     print(
         f"[train] Congelamiento parcial -> {freeze_info['frozen_layers']}/{freeze_info['n_encoder_layers']} "
         f"bloques del encoder congelados | embeddings_frozen={freeze_info['embeddings_frozen']}"
@@ -571,6 +607,7 @@ def main():
     best_val_loss = float("inf")
     best_model_path = checkpoint_dir / "best_model.pt"
     best_model_hf_dir = checkpoint_dir / "best_model_hf"
+    cumulative_time = 0.0
 
     for epoch in range(1, args.epochs + 1):
         t0 = time.time()
@@ -587,6 +624,7 @@ def main():
         )
         val_loss = run_val_epoch(model, val_loader, device, use_amp)
         epoch_time = time.time() - t0
+        cumulative_time += epoch_time
 
         print(
             f"[train] Epoch {epoch}/{args.epochs} | train_loss={train_loss:.4f} | "
@@ -598,6 +636,9 @@ def main():
                 "train_loss": train_loss,
                 "val_loss": val_loss,
                 "tiempo_epoca_seg": epoch_time,
+                "cumulative_epoch_sec": cumulative_time,
+                "scheduled_optimizer_steps": epoch * steps_per_epoch,
+                "completed_optimizer_steps": scheduler.last_epoch,
             }
         )
 
@@ -630,12 +671,16 @@ def main():
         history_csv_path = Path(args.history_csv)
         with open(history_csv_path, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(
-                f, fieldnames=["epoch", "train_loss", "val_loss", "tiempo_epoca_seg"]
+                f, fieldnames=["epoch", "train_loss", "val_loss", "tiempo_epoca_seg",
+                              "cumulative_epoch_sec", "scheduled_optimizer_steps", "completed_optimizer_steps"]
             )
             writer.writeheader()
             for row in history_rows:
                 writer.writerow(row)
         print(f"[train] Historial de entrenamiento guardado en: {history_csv_path}")
+    write_json(run_dir / 'completed.json', {'epochs_completed': len(history_rows),
+               'best_val_loss': best_val_loss, 'cumulative_epoch_sec': cumulative_time,
+               'completed_optimizer_steps': scheduler.last_epoch})
 
     if best_val_loss < float("inf"):
         print(
