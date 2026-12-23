@@ -65,7 +65,8 @@ def main():
                  '- [Validación interna RWF](../runs/rwf_final_20261106T034838970246Z/README.md).',
                  f'- [Evaluación externa exploratoria](../{args.external}/README.md).',
                  f'- [Protocolo de aprendizaje](../{args.convergence}/protocol.json).',
-                 f'- [Análisis de aprendizaje](../{args.convergence}/analysis.json).',
+                 (f'- [Análisis de aprendizaje](../{args.convergence}/analysis.json).' if (args.convergence/'analysis.json').exists()
+                  else f'- [Estado de la comparación de aprendizaje, interrumpida](../{args.convergence}/README.md).'),
                  '',f"Ejecuciones comparativas terminadas: {len(result['hypotheses']['HE1']['completed_runs'])} de {result['hypotheses']['HE1']['required_runs']}.",
                  '', 'La confirmación independiente permanece pendiente por acuerdo de alcance: se completa RWF y RLVS y se documenta la exposición previa de RLVS.'])
     args.markdown.parent.mkdir(parents=True,exist_ok=True)

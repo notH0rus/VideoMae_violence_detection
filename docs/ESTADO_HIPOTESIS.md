@@ -14,7 +14,7 @@ Este estado se genera desde los archivos de análisis; una ejecución pendiente 
 - [Validación interna RWF](../runs/rwf_final_20261106T034838970246Z/README.md).
 - [Evaluación externa exploratoria](../runs/rlvs_external_v3/README.md).
 - [Protocolo de aprendizaje](../runs/convergence_v1/protocol.json).
-- [Análisis de aprendizaje](../runs/convergence_v1/analysis.json).
+- [Estado de la comparación de aprendizaje, interrumpida](../runs/convergence_v1/README.md).
 
 Ejecuciones comparativas terminadas: 3 de 12.
 
