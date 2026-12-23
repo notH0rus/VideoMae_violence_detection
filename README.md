@@ -1,6 +1,6 @@
 # Fine tuning de VideoMAE con RWF-2000
 
-Esta etapa entrena exclusivamente con RWF y mide validación interna. RLVS queda pendiente como evaluación externa. La validación selecciona el checkpoint; sus métricas no equivalen a un test independiente.
+El entrenamiento utiliza exclusivamente RWF y mide validación interna. Las ramas adicionales permiten comparar estrategias de aprendizaje y evaluar RLVS de forma externa exploratoria. La validación RWF selecciona el checkpoint; sus métricas no equivalen a un test independiente.
 
 ## Datos
 
@@ -78,3 +78,45 @@ Después del entrenamiento se añadió un análisis exploratorio reproducible:
 El comando lee las predicciones T0/T1 y genera `analisis_complementario.json`, `comparacion_pareada.csv`, `errores_T1.csv` y `roc_T0_T1.png`. Rechaza muestras duplicadas, etiquetas discrepantes o salidas ya existentes. Registra huellas de entradas/script y versiones del entorno de análisis. ROC-AUC y McNemar son análisis posteriores sobre validación interna, no confirmación independiente de generalización ni de mejora de convergencia.
 
 La ejecución publicada también incluye `revision_errores_T1.csv`: inspección descriptiva asistida de los 16 fotogramas muestreados en seis errores seleccionados por confianza incorrecta. No equivale a una reanotación experta del video completo y no cambia etiquetas ni métricas. `entorno_revision.json` registra el entorno posterior de revisión y no se presenta como inventario histórico del entrenamiento. Los documentos Word revisados se entregan aparte, en `entregables/`.
+## Contrastación de hipótesis y experimentos adicionales
+
+**Estado al cierre por plazo:** RLVS terminó con 985 clips y cero descartes
+durante la evaluación. Se detuvo el plan de convergencia: tres entrenamientos
+completos, una pareja completa y una ejecución interrumpida. HE1 conserva
+evidencia descriptiva y queda sin confirmación estadística comparativa.
+Consulta `runs/convergence_v1/README.md` y `docs/ESTADO_HIPOTESIS.md`.
+
+La guía [docs/PROTOCOLOS_TESIS.md](docs/PROTOCOLOS_TESIS.md) relaciona HE1, HE2,
+HE3 y HG con los nuevos controles y comandos. La comparación de convergencia
+usa seis pares de semillas y una referencia que entrena solo la cabeza.
+La rama externa audita RLVS y verifica un cierre de datos/modelos antes de
+evaluar los checkpoints exactos T0 y T1. Las conclusiones siguen condicionadas
+al diseño: RLVS tuvo exposición previa y aporta evidencia externa exploratoria.
+
+### Revisar RLVS sin videos ni pesos
+
+La evaluación externa publicada se encuentra en `runs/rlvs_external_v3`.
+El filtro conservador retuvo 985 clips (322 no violentos y 663 violentos);
+las cifras describen ese subconjunto, con las limitaciones de la auditoría.
+El analizador de reproducción solo abre los CSV y sus metadatos. Comprueba
+las huellas y recalcula métricas, AUC, McNemar e intervalos condicionales:
+
+Para esta revisión bastan las dependencias de `requirements-review.txt`;
+no hace falta instalar PyTorch ni descargar los pesos.
+
+```bash
+.env/bin/python review_published_results.py \
+  --run-dir runs/rlvs_external_v3 \
+  --output-dir /tmp/revision_rlvs_csv
+```
+
+La carpeta de salida debe ser nueva. Esta revisión permite comprobar las
+estadísticas publicadas; la verificación de pesos, congelamiento y videos
+se realiza por separado, con los archivos originales disponibles:
+
+```bash
+.env/bin/python verify_thesis_runs.py
+```
+
+El último comando requiere que las doce ejecuciones comparativas estén
+terminadas. La ausencia de esos pesos en Git no impide revisar los CSV.
