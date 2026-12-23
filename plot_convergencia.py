@@ -31,8 +31,10 @@ def parse_args():
     p = argparse.ArgumentParser(
         description="Grafica train_loss vs val_loss por época a partir del historial de entrenamiento."
     )
-    p.add_argument("--history_csv", type=str, default="historial_entrenamiento.csv")
-    p.add_argument("--output", type=str, default="curva_convergencia.png")
+    p.add_argument("--history_csv", type=str, required=True,
+                   help='Historial explícito de la ejecución que se quiere representar.')
+    p.add_argument("--output", type=str, required=True,
+                   help='Archivo nuevo para la curva; no sobrescribe registros anteriores.')
     p.add_argument(
         "--title",
         type=str,
@@ -98,6 +100,10 @@ def plot_convergencia(epochs, train_losses, val_losses, output_path, title):
 
 def main():
     args = parse_args()
+    output_path = Path(args.output)
+    if output_path.exists():
+        raise FileExistsError(f'La curva ya existe: {output_path}')
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     history_path = Path(args.history_csv)
     if not history_path.exists():
         raise FileNotFoundError(
@@ -113,7 +119,7 @@ def main():
     print(
         f"[plot_convergencia] Mejor época según val_loss: {best_epoch} "
         f"(val_loss={best_val_loss:.4f}) -> debe coincidir con el checkpoint "
-        f"guardado por train.py en checkpoints/best_model.pt"
+        f"guardado en la carpeta de checkpoints de esa misma ejecución"
     )
 
     # Nota de diagnóstico simple para dejar constancia en consola/logs.
