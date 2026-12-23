@@ -1,2 +1,5 @@
-# Los CSV son registros originales: conservar bytes y huellas SHA-256 al clonar.
+# Conservar los bytes de registros y fuentes identificados mediante SHA-256.
 *.csv -text whitespace=cr-at-eol
+*.json -text whitespace=cr-at-eol
+*.py -text whitespace=cr-at-eol
+*.md -text whitespace=cr-at-eol
