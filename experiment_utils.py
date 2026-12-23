@@ -1,6 +1,10 @@
 """Identidad de datos y controles previos a los experimentos."""
 import csv
 import hashlib
+import json
+import platform
+import importlib.metadata
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -9,6 +13,34 @@ def file_sha256(path):
     with open(path, 'rb') as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b''):
             digest.update(chunk)
+    return digest.hexdigest()
+
+
+def write_json(path, value):
+    Path(path).write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False), encoding='utf-8')
+
+
+def environment_info():
+    packages = {}
+    for name in ['torch', 'torchvision', 'transformers', 'decord', 'numpy', 'scipy', 'scikit-learn']:
+        try:
+            packages[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            packages[name] = None
+    import torch
+    return {'created_utc': datetime.now(timezone.utc).isoformat(), 'python': platform.python_version(),
+            'platform': platform.platform(), 'packages': packages, 'cuda_available': torch.cuda.is_available(),
+            'cuda_version': torch.version.cuda,
+            'gpu': torch.cuda.get_device_name(0) if torch.cuda.is_available() else None}
+
+
+def state_dict_sha256(state):
+    """Identidad de tensores independiente de metadatos o serialización del checkpoint."""
+    digest = hashlib.sha256()
+    for name, tensor in sorted(state.items()):
+        value = tensor.detach().cpu().contiguous()
+        digest.update(json.dumps([name, str(value.dtype), list(value.shape)]).encode())
+        digest.update(value.numpy().tobytes())
     return digest.hexdigest()
 
 

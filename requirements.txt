@@ -2,7 +2,7 @@
 # ==========================================================================
 # requirements.txt
 # Proyecto: Influencia del Fine-Tuning en VideoMAE-base-finetuned-kinetics
-#           para detección automática de violencia en video (RWF-2000 / UCF-Crime)
+#           para detección automática de violencia en video (RWF-2000 / RLVS)
 #
 # IMPORTANTE - PyTorch con CUDA:
 # La línea --extra-index-url de abajo apunta al build de PyTorch con CUDA 12.1.
@@ -30,7 +30,7 @@ opencv-python>=4.9.0
 scipy>=1.7.0
 scikit-learn>=1.4.0
 pandas>=2.2.0
-numpy>=1.26.0
+numpy>=2.0.0
  
 # --- Visualización ---
 matplotlib>=3.8.0
