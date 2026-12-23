@@ -1,9 +1,11 @@
 # Entorno y archivos temporales
+.venv/
 .env/
 __pycache__/
 *.py[cod]
 *.log
 .pytest_cache/
+pyrightconfig.json
 
 # Videos y pesos de modelos
 /datasets/
@@ -12,18 +14,14 @@ __pycache__/
 *.pth
 *.safetensors
 
-# Artefactos históricos o exploratorios no seleccionados
+# Material local que no se publica
+/archivo_local/
+/entregables/
+
+# La raíz solo contiene documentación y configuración; los datos van en data/
 /*.png
 /*.csv
 /*.json
-/pairs_t10/
-
-# Manifiestos y auditoría del experimento RWF
-!/dataset_manifest.csv
-!/dataset_manifest_rwf_clean.csv
-!/dataset_manifest_rwf_clean.exclusions.csv
-!/dataset_manifest_rwf_clean.audit.json
-!/rlvs_duplicates.csv
 
 # Publicar solo informes de ejecuciones finales, nunca pesos ni dry runs
 /runs/*
@@ -34,25 +32,18 @@ __pycache__/
 !/runs/rwf_final_*/*.png
 !/runs/rwf_final_*/README.md
 
-# Documentos y material de trabajo local
-/entregables/
-
 # Evidencia externa y de convergencia; los videos, pesos y cachés siguen fuera
-/runs/rlvs_external_*/**
-!/runs/rlvs_external_*/
-!/runs/rlvs_external_*/**/
-!/runs/rlvs_external_*/*.csv
-!/runs/rlvs_external_*/*.json
-!/runs/rlvs_external_*/*.png
-!/runs/rlvs_external_*/README.md
-/runs/convergence_*/**
+!/runs/rlvs_external_v3/
+/runs/rlvs_external_v3/**
+!/runs/rlvs_external_v3/**/
+!/runs/rlvs_external_v3/*.csv
+!/runs/rlvs_external_v3/*.json
+!/runs/rlvs_external_v3/*.png
+!/runs/rlvs_external_v3/README.md
 !/runs/convergence_*/
+/runs/convergence_*/**
 !/runs/convergence_*/**/
 !/runs/convergence_*/**/*.csv
 !/runs/convergence_*/**/*.json
 !/runs/convergence_*/**/*.png
 !/runs/convergence_*/README.md
-
-# Auditorías de desarrollo conservadas solo localmente; la evaluación usa v3
-/runs/rlvs_external_v1/
-/runs/rlvs_external_v2/

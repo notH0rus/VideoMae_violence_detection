@@ -4,9 +4,9 @@ predict.py
 Etapa 7 - Script de inferencia para un solo video.
 
 Uso:
-    python predict.py --video ruta/al/video.mp4
-    python predict.py --video clip.avi --checkpoint checkpoints/best_model.pt
-    python predict.py --video clip.avi --device cpu
+    python src/predict.py --video ruta/al/video.mp4
+    python src/predict.py --video clip.avi --checkpoint checkpoints/best_model.pt
+    python src/predict.py --video clip.avi --device cpu
 
 Carga por defecto el T1 de la ejecución RWF publicada a través de ViolenceDetector
 (inference.py), aplica el mismo preprocesamiento de la Etapa 2 (16 frames
@@ -22,7 +22,7 @@ from pathlib import Path
 
 from inference import MODEL_NAME_DEFAULT, ViolenceDetector
 
-DEFAULT_CHECKPOINT = Path(__file__).resolve().parent / 'runs/rwf_final_20261106T034838970246Z/checkpoints/best_model.pt'
+DEFAULT_CHECKPOINT = Path(__file__).resolve().parent.parent / 'runs/rwf_final_20261106T034838970246Z/checkpoints/best_model.pt'
 
 
 def main():

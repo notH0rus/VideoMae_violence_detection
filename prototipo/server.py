@@ -34,13 +34,13 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-# inference.py (Etapa 7), predict.py y video_dataset.py viven en la raíz
-# del proyecto — un nivel arriba de esta carpeta (8_prototipo/). Python
-# solo busca módulos en la carpeta del script que corre, así que hay que
-# agregar esa raíz al sys.path ANTES de importar inference.
+# inference.py (Etapa 7), predict.py y video_dataset.py viven en src/,
+# junto a esta carpeta (prototipo/). Python solo busca módulos en la
+# carpeta del script que corre, así que hay que agregar src/ al sys.path
+# ANTES de importar inference.
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import config
 from camera_stream import CameraStream

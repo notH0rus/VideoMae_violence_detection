@@ -8,7 +8,7 @@ import sys
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--manifest', default='dataset_manifest_rwf_clean.csv')
+    parser.add_argument('--manifest', default='data/dataset_manifest_rwf_clean.csv')
     parser.add_argument('--epochs', type=int, default=15)
     parser.add_argument('--num_workers', type=int, default=2)
     args = parser.parse_args()
@@ -16,10 +16,11 @@ def main():
     if not torch.cuda.is_available():
         raise RuntimeError('No hay GPU CUDA disponible para el entrenamiento completo.')
     root = Path(__file__).resolve().parent
-    out = root/'runs'/('rwf_final_'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
+    project = root.parent
+    out = project/'runs'/('rwf_final_'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
     def run(script, *arguments):
         subprocess.run([sys.executable, '-u', str(root/script), *map(str, arguments)],
-                       cwd=root, check=True)
+                       cwd=project, check=True)
     print(f'Experimento completo: {out}', flush=True)
     run('train.py', '--manifest_path', Path(args.manifest).resolve(), '--run_dir', out,
         '--epochs', args.epochs, '--batch_size', 2, '--gradient_accumulation_steps', 8,

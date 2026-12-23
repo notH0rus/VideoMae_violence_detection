@@ -1,5 +1,5 @@
 """
-test_dataloader.py
+check_dataloader.py
 ===================
 Etapa 2 - Prueba rápida del Dataset y DataLoader de PyTorch.
 
@@ -14,7 +14,7 @@ No entrena ni carga el modelo VideoMAE: solo valida que el Dataset entrega
 tensores con la forma correcta para alimentar al modelo en una etapa futura.
 
 Uso:
-    python test_dataloader.py --manifest dataset_manifest.csv --split train
+    python src/check_dataloader.py --manifest data/dataset_manifest.csv --split train
 """
 
 import argparse
@@ -32,7 +32,7 @@ def main():
     parser.add_argument(
         "--manifest",
         type=str,
-        default="dataset_manifest.csv",
+        default="data/dataset_manifest.csv",
         help="Ruta al manifiesto CSV generado en la Etapa 1.",
     )
     parser.add_argument(

@@ -54,7 +54,7 @@ def main():
     p.add_argument('--convergence',type=Path,default=Path('runs/convergence_v1'))
     p.add_argument('--output',type=Path,default=Path('entregables/estado_hipotesis.json'))
     p.add_argument('--markdown',type=Path,default=Path('docs/ESTADO_HIPOTESIS.md'))
-    args=p.parse_args();result=build_status(Path(__file__).resolve().parent,args.external,args.convergence)
+    args=p.parse_args();result=build_status(Path(__file__).resolve().parent.parent,args.external,args.convergence)
     args.output.parent.mkdir(parents=True,exist_ok=True);write_json(args.output,result)
     lines=['# Estado de la evidencia por hipótesis','',
            'Este estado se genera desde los archivos de análisis; una ejecución pendiente no se cuenta como resultado.',
