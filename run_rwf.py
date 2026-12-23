@@ -35,7 +35,7 @@ def main():
         '--output_png', out/'grafico_comparativo.png')
     run('plot_convergencia.py', '--history_csv', out/'historial_entrenamiento.csv',
         '--output', out/'curva_convergencia.png')
-    print(f'Completado: {out}. Resultados de validación interna; RLVS pendiente.', flush=True)
+    print(f'Completado: {out}. Resultados de validación interna; la evaluación externa tiene un protocolo separado.', flush=True)
 
 
 if __name__ == '__main__':

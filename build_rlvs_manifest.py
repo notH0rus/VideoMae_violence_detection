@@ -1,6 +1,9 @@
 """
 build_rlvs_manifest.py
 ======================
+Herramienta histórica de exploración. Para la evaluación de la tesis utilizar
+audit_rlvs.py y run_external.py: este script no cierra la auditoría de fuentes.
+
 Genera un manifiesto (mismo formato que dataset_manifest.csv) para el dataset
 Real Life Violence Situations (RLVS) de Kaggle, y EXCLUYE los videos que parecen
 duplicados de algun video de tu manifiesto de entrenamiento (RWF-2000), porque

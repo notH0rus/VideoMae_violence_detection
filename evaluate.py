@@ -55,7 +55,8 @@ from transformers import VideoMAEForVideoClassification
 
 from video_dataset import ViolenceVideoDataset, collate_skip_none
 
-from experiment_utils import file_sha256, inspect_manifest
+from experiment_utils import file_sha256, inspect_manifest, environment_info, write_json
+from transformers import VideoMAEImageProcessor
 
 LABEL_NAMES = ["non_violence", "violence"]
 
@@ -127,10 +128,13 @@ def parse_args():
         help="Log de videos que fallan al cargarse; por defecto se detiene la evaluación.",
     )
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument('--processor_path', default=None)
+    p.add_argument('--base_model_revision', default=None)
+    p.add_argument('--freeze_path', default=None, help='Cierre externo que debe verificarse antes y después de inferencia.')
     return p.parse_args()
 
 
-def build_model(model_path, base_model_name, num_labels=2):
+def build_model(model_path, base_model_name, num_labels=2, revision=None):
     """
     Carga VideoMAEForVideoClassification adaptando la cabeza de clasificación
     a `num_labels` clases.
@@ -169,6 +173,7 @@ def build_model(model_path, base_model_name, num_labels=2):
             id2label=id2label,
             label2id=label2id,
             ignore_mismatched_sizes=True,
+            revision=revision,
         )
         checkpoint = torch.load(model_path, map_location="cpu", weights_only=True)
         missing, unexpected = model.load_state_dict(
@@ -205,6 +210,7 @@ def build_model(model_path, base_model_name, num_labels=2):
             id2label=id2label,
             label2id=label2id,
             ignore_mismatched_sizes=True,
+            revision=revision,
         )
         return model, {"loaded_from": "from_pretrained", "model_path": str(model_path)}
 
@@ -268,6 +274,7 @@ def compute_metrics(y_true, y_pred):
         "f1_score": float(f1),
         "fpr": float(fpr),
         "fnr": float(fnr),
+        "balanced_accuracy": float((recall + (1.0-fpr))/2),
         "n_samples": int(len(y_true)),
     }
 
@@ -306,6 +313,14 @@ def plot_confusion_matrix(cm, output_path, title):
 
 def main():
     args = parse_args()
+    freeze=None
+    if args.freeze_path:
+        from external_validation import verify_freeze
+        freeze=verify_freeze(args.freeze_path,args.model_path,args.manifest_path,args.processor_path)
+        if args.processor_path is None or args.split!='rlvs_test' or args.seed!=42 or args.batch_size!=4:
+            raise ValueError('La ejecución externa debe usar el procesador, split, semilla y batch del protocolo.')
+        if args.base_model_revision!=freeze['base_model_revision']:
+            raise ValueError('Revisión base distinta del cierre.')
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -330,6 +345,8 @@ def main():
         split=args.split,
         augment=False,
         error_log_path=args.error_log_path,
+        processor=VideoMAEImageProcessor.from_pretrained(args.processor_path or args.base_model_name,
+                                                        revision=args.base_model_revision),
     )
     print(f"[evaluate] Muestras evaluadas: {len(test_dataset)}")
 
@@ -342,7 +359,8 @@ def main():
     )
 
     print(f"[evaluate] Cargando modelo desde: {args.model_path}")
-    model, load_info = build_model(args.model_path, args.base_model_name, num_labels=2)
+    model, load_info = build_model(args.model_path, args.base_model_name, num_labels=2,
+                                  revision=args.base_model_revision)
     model.to(device)
 
     start = time.time()
@@ -356,7 +374,12 @@ def main():
     if len(y_true) != len(test_dataset):
         raise RuntimeError("La evaluación no cubrió todas las muestras solicitadas.")
     metrics["seed"] = args.seed
-    metrics["evaluation_role"] = "internal_validation" if args.split == "val" else "evaluation"
+    metrics["evaluation_role"] = 'external_exploratory' if freeze else ("internal_validation" if args.split == "val" else "evaluation")
+    metrics['processor_path']=args.processor_path or args.base_model_name
+    metrics['base_model_revision']=args.base_model_revision
+    if freeze:
+        verify_freeze(args.freeze_path,args.model_path,args.manifest_path,args.processor_path)
+        metrics['freeze_sha256']=file_sha256(args.freeze_path)
     metrics["data_info"] = data_info
     metrics["n_requested"] = len(test_dataset)
     metrics["n_discarded"] = len(test_dataset) - len(y_true)
@@ -381,6 +404,7 @@ def main():
     with open(results_path, "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2, ensure_ascii=False)
     print(f"[evaluate] Resultados guardados en: {results_path}")
+    write_json(output_dir/f'entorno_{args.output_prefix}.json',environment_info())
 
     cm_path = output_dir / f"matriz_confusion_{args.output_prefix}.png"
     plot_confusion_matrix(
