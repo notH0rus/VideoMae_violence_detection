@@ -58,7 +58,7 @@ Desde la raíz del proyecto, con las dependencias instaladas:
 RWF_REVISION_DIR="$(mktemp -d)"
 cp runs/rwf_final_20261106T034838970246Z/predicciones_T0_rwf_val.csv "$RWF_REVISION_DIR/"
 cp runs/rwf_final_20261106T034838970246Z/predicciones_T1_rwf_val.csv "$RWF_REVISION_DIR/"
-.env/bin/python analyze_rwf.py --run-dir "$RWF_REVISION_DIR"
+.venv/bin/python src/analyze_rwf.py --run-dir "$RWF_REVISION_DIR"
 ```
 
 El análisis utiliza las rutas de los videos como identificadores; no abre los videos ni necesita GPU. La fecha de análisis y las versiones pueden variar entre equipos. Las métricas se pueden contrastar con el JSON publicado. Las huellas guardadas describen las entradas y el script usados para el análisis original; no deben reemplazarse por las de una ejecución posterior.

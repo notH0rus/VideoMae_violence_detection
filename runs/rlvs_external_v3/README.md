@@ -18,7 +18,7 @@ esa agrupación. No equivalen a una confirmación independiente.
 El cierre `freeze.json` verifica datos, modelos y código antes y después de
 la evaluación. Los checkpoints son exactamente T0 y T1 de la ejecución RWF
 publicada. El análisis y las cifras se generan después de ejecutar
-`run_external.py --run-dir runs/rlvs_external_v2 --execute`.
+`src/run_external.py --run-dir runs/rlvs_external_v3 --execute`.
 
 ## Resultado obtenido
 

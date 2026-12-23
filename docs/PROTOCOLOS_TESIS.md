@@ -37,8 +37,8 @@ preparación y guardado; la auditoría concurrente puede afectar los primeros
 tiempos. La conclusión principal se basa en épocas, no en esos segundos.
 
 ```bash
-.env/bin/python run_convergence.py
-.env/bin/python run_convergence.py --execute
+.venv/bin/python src/run_convergence.py --manifest data/dataset_manifest_rwf_clean.csv
+.venv/bin/python src/run_convergence.py --manifest data/dataset_manifest_rwf_clean.csv --execute
 ```
 
 No repetir estos comandos para iniciar una segunda copia mientras la misma
@@ -69,9 +69,10 @@ versión v3 identifica candidatos históricos por carpeta y nombre de archivo,
 sin depender de la ruta absoluta del equipo; conserva los mismos 985 elegibles.
 
 ```bash
-.env/bin/python audit_rlvs.py --output-dir runs/rlvs_external_v3
-.env/bin/python run_external.py --run-dir runs/rlvs_external_v3
-.env/bin/python run_external.py --run-dir runs/rlvs_external_v3 --execute
+.venv/bin/python src/audit_rlvs.py --output-dir runs/rlvs_external_v3 \
+  --ref-manifest data/dataset_manifest.csv --historical-candidates data/rlvs_duplicates.csv
+.venv/bin/python src/run_external.py --run-dir runs/rlvs_external_v3
+.venv/bin/python src/run_external.py --run-dir runs/rlvs_external_v3 --execute
 ```
 
 La medida principal es Δaccuracy. Se reportan además precisión, recall, F1,
@@ -89,7 +90,7 @@ La evaluación externa no modifica las etiquetas en función de sus errores.
 ## Integración y estado de las hipótesis
 
 ```bash
-.env/bin/python thesis_status.py
+.venv/bin/python src/thesis_status.py
 ```
 
 El estado solo indica comparación terminada cuando existen los análisis de
