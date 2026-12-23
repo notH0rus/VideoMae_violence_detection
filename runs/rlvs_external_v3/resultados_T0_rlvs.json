@@ -1,0 +1,121 @@
+{
+  "confusion_matrix": [
+    [
+      119,
+      203
+    ],
+    [
+      273,
+      390
+    ]
+  ],
+  "tn": 119,
+  "fp": 203,
+  "fn": 273,
+  "tp": 390,
+  "accuracy": 0.516751269035533,
+  "precision": 0.657672849915683,
+  "recall": 0.5882352941176471,
+  "f1_score": 0.6210191082802548,
+  "fpr": 0.6304347826086957,
+  "fnr": 0.4117647058823529,
+  "balanced_accuracy": 0.4789002557544757,
+  "n_samples": 985,
+  "seed": 42,
+  "evaluation_role": "external_exploratory",
+  "processor_path": "/home/horus/Projects/videoMAE-tesis/runs/rwf_final_20261106T034838970246Z/checkpoints/best_model_hf",
+  "base_model_revision": "488eb9a0565f257b32866000305c8178965eb9f64b",
+  "freeze_sha256": "7074e3f4c2c330eb9bafc6cb44f02dfdc6d53fce01b82ac82a2f437df3080b1f",
+  "data_info": {
+    "manifest_sha256": "1a4f8fdc4b8d40cbab626e9904bc9f782b9821a35fbb5b76a1d341cf7675b457",
+    "splits": {
+      "rlvs_test": {
+        "n_samples": 985,
+        "samples_sha256": "44d9251cf36042610594d38329c2bb43b0cf8c11c166aa6d1c4d5a76af1ab671",
+        "class_counts": {
+          "non_violence": 322,
+          "violence": 663
+        }
+      }
+    },
+    "exact_content_checked": false
+  },
+  "n_requested": 985,
+  "n_discarded": 0,
+  "predictions_path": "/home/horus/Projects/videoMAE-tesis/runs/rlvs_external_v3/predicciones_T0_rlvs.csv",
+  "model_path": "/home/horus/Projects/videoMAE-tesis/runs/rwf_final_20261106T034838970246Z/checkpoints/initial_model.pt",
+  "load_info": {
+    "loaded_from": "raw_checkpoint",
+    "run_id": "20261106T034853783381Z",
+    "training_args": {
+      "model_name": "MCG-NJU/videomae-base-finetuned-kinetics",
+      "manifest_path": "/home/horus/Projects/videoMAE-tesis/dataset_manifest_rwf_clean.csv",
+      "train_split": "train",
+      "val_split": "val",
+      "epochs": 15,
+      "batch_size": 2,
+      "gradient_accumulation_steps": 8,
+      "lr": 1e-05,
+      "weight_decay": 0.05,
+      "warmup_ratio": 0.2,
+      "max_grad_norm": 1.0,
+      "freeze_layers": 10,
+      "freeze_embeddings": null,
+      "gradient_checkpointing": true,
+      "fp16": true,
+      "num_workers": 2,
+      "error_log_path": "/home/horus/Projects/videoMAE-tesis/runs/rwf_final_20261106T034838970246Z/dataset_errors.log",
+      "run_dir": "/home/horus/Projects/videoMAE-tesis/runs/rwf_final_20261106T034838970246Z",
+      "checkpoint_dir": "/home/horus/Projects/videoMAE-tesis/runs/rwf_final_20261106T034838970246Z/checkpoints",
+      "history_csv": "/home/horus/Projects/videoMAE-tesis/runs/rwf_final_20261106T034838970246Z/historial_entrenamiento.csv",
+      "dry_run": false,
+      "dry_run_train_samples": 10,
+      "dry_run_val_samples": 4,
+      "seed": 42
+    },
+    "training_data_info": {
+      "manifest_sha256": "cf3e8189fc948e94519f22c1956f76c33846c8b370d27bc32fcc58d39cf94dfd",
+      "splits": {
+        "train": {
+          "n_samples": 1595,
+          "samples_sha256": "1e3472c79ded14f4325779b9ea19ca492087762af8ebcdcf3207be3b374df751",
+          "class_counts": {
+            "non_violence": 798,
+            "violence": 797
+          }
+        },
+        "val": {
+          "n_samples": 394,
+          "samples_sha256": "26d191f6cbf049af77af7c626b024c07eb39f3251f0037cde55b7b273516648f",
+          "class_counts": {
+            "non_violence": 194,
+            "violence": 200
+          }
+        }
+      },
+      "exact_content_checked": true
+    },
+    "checkpoint_sha256": "7affe12ba37767eb99f12a29db68602772aff74c04088796eb49170294b87057",
+    "checkpoint_epoch": 0,
+    "checkpoint_val_loss": null,
+    "checkpoint_freeze_info": {
+      "n_encoder_layers": 12,
+      "frozen_layers": 10,
+      "embeddings_frozen": true,
+      "total_params": 86228738,
+      "trainable_params": 14177282,
+      "trainable_pct": 16.441481493095726
+    },
+    "base_model_name": "MCG-NJU/videomae-base-finetuned-kinetics"
+  },
+  "manifest_path": "/home/horus/Projects/videoMAE-tesis/runs/rlvs_external_v3/rlvs_manifest_final.csv",
+  "split_used": "rlvs_test",
+  "batch_size": 4,
+  "device": "cuda",
+  "fp16_autocast": true,
+  "inference_time_sec": 52.536316871643066,
+  "label_names": [
+    "non_violence",
+    "violence"
+  ]
+}

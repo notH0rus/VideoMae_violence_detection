@@ -1,0 +1,18 @@
+{
+  "created_utc": "2026-11-06T17:29:20.632873+00:00",
+  "method": "Conservative exclusion of unresolved perceptual candidates, blind to model predictions",
+  "amendment": "v1.1: sin adjudicación visual completa, se excluyen todos los candidatos no resueltos. No se los declara duplicados confirmados.",
+  "decode": "Todos los frames decodificados a 64x64; 16 índices leídos además a resolución original.",
+  "perceptual": "dHash64 sobre frames 64x64, 16 posiciones únicas; >=2 coincidencias ordenadas con el mismo propietario; Hamming <= threshold.",
+  "threshold": 10,
+  "ref_manifest_sha256": "67daba9656bca72f5435d186dcbb06516ccc90452690e3664886caad2ef74e05",
+  "ref_manifest_path": "/home/horus/Projects/videoMAE-tesis/dataset_manifest.csv",
+  "historical_candidates_path": "/home/horus/Projects/videoMAE-tesis/rlvs_duplicates.csv",
+  "historical_candidates_sha256": "f0c85d57a997edbf9fa77806f281bdd5bc9a8286bcf3d1be98136e77e53f0d7c",
+  "script_sha256": "b36572a66de3614c59ed39963b1441db97527acd56a807886b0fdd1801c98c54",
+  "limitations": [
+    "Detección perceptual incompleta, posibles falsos positivos y negativos.",
+    "Exclusión conservadora puede cambiar la distribución de evaluación.",
+    "No acredita independencia por fuente; RLVS tuvo exposición histórica."
+  ]
+}

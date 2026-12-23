@@ -1,0 +1,194 @@
+{
+  "n_samples": 985,
+  "roc_auc": {
+    "T0": 0.43594193530254904,
+    "T1": 0.9729303092474448
+  },
+  "paired_table": {
+    "rows": [
+      "T0 acierta",
+      "T0 falla"
+    ],
+    "columns": [
+      "T1 acierta",
+      "T1 falla"
+    ],
+    "counts": [
+      [
+        487,
+        22
+      ],
+      [
+        416,
+        60
+      ]
+    ]
+  },
+  "mcnemar": {
+    "method": "exact bilateral via scipy.stats.binomtest",
+    "discordant_pairs": 438,
+    "corrections": 416,
+    "deteriorations": 22,
+    "pvalue": 2.0051303255903945e-95,
+    "nominal_alpha": 0.05,
+    "interpretation": "Nominal exploratorio externo; exposición previa a RLVS y fuentes incompletas."
+  },
+  "t1_errors": 82,
+  "t1_errors_confidence_at_least_0_9": 6,
+  "evaluation_role": "external_exploratory",
+  "metrics": {
+    "T0": {
+      "accuracy": 0.516751269035533,
+      "balanced_accuracy": 0.4789002557544757,
+      "precision": 0.657672849915683,
+      "recall": 0.5882352941176471,
+      "f1_score": 0.6210191082802548,
+      "fpr": 0.6304347826086957,
+      "fnr": 0.4117647058823529,
+      "confusion_matrix": [
+        [
+          119,
+          203
+        ],
+        [
+          273,
+          390
+        ]
+      ]
+    },
+    "T1": {
+      "accuracy": 0.916751269035533,
+      "balanced_accuracy": 0.8862478101608536,
+      "precision": 0.9085794655414908,
+      "recall": 0.9743589743589743,
+      "f1_score": 0.9403202328966521,
+      "fpr": 0.20186335403726707,
+      "fnr": 0.02564102564102564,
+      "confusion_matrix": [
+        [
+          257,
+          65
+        ],
+        [
+          17,
+          646
+        ]
+      ]
+    }
+  },
+  "differences": {
+    "accuracy": 0.3999999999999999,
+    "precision": 0.25090661562580785,
+    "recall": 0.38612368024132726,
+    "f1_score": 0.31930112461639737,
+    "fpr": -0.4285714285714286,
+    "fnr": -0.38612368024132726
+  },
+  "descriptive_constant_reference": {
+    "majority_class_accuracy": 0.6730964467005076,
+    "always_violence_f1": 0.8046116504854369,
+    "note": "Referencias descriptivas por desbalance; no son modelos entrenados ni contrastes adicionales."
+  },
+  "bootstrap": {
+    "n_units": 985,
+    "n_resamples": 10000,
+    "seed": 42,
+    "method": "paired source cluster percentile bootstrap",
+    "weighting": "per clip; se remuestrean grupos completos, no medias de grupo",
+    "intervals": {
+      "T0": {
+        "accuracy": {
+          "ci95": [
+            0.4852791878172589,
+            0.5472081218274112
+          ],
+          "n_valid": 10000,
+          "n_invalid": 0
+        },
+        "f1": {
+          "ci95": [
+            0.589594447152773,
+            0.6511275546159268
+          ],
+          "n_valid": 10000,
+          "n_invalid": 0
+        },
+        "roc_auc": {
+          "ci95": [
+            0.39797312597031426,
+            0.47374574891316296
+          ],
+          "n_valid": 10000,
+          "n_invalid": 0
+        }
+      },
+      "T1": {
+        "accuracy": {
+          "ci95": [
+            0.8984771573604061,
+            0.932994923857868
+          ],
+          "n_valid": 10000,
+          "n_invalid": 0
+        },
+        "f1": {
+          "ci95": [
+            0.9269027331579388,
+            0.9527337723617266
+          ],
+          "n_valid": 10000,
+          "n_invalid": 0
+        },
+        "roc_auc": {
+          "ci95": [
+            0.9630139356032131,
+            0.9816435681296471
+          ],
+          "n_valid": 10000,
+          "n_invalid": 0
+        }
+      },
+      "difference_T1_minus_T0": {
+        "accuracy": {
+          "ci95": [
+            0.36751269035532996,
+            0.433502538071066
+          ],
+          "n_valid": 10000,
+          "n_invalid": 0
+        },
+        "f1": {
+          "ci95": [
+            0.28915157701267924,
+            0.3504516184623188
+          ],
+          "n_valid": 10000,
+          "n_invalid": 0
+        },
+        "roc_auc": {
+          "ci95": [
+            0.4991310307032977,
+            0.575599140202665
+          ],
+          "n_valid": 10000,
+          "n_invalid": 0
+        }
+      }
+    }
+  },
+  "source_groups_complete": false,
+  "limitations": [
+    "RLVS tuvo exposición histórica. No es confirmación independiente.",
+    "La agrupación por fuente es incompleta. Los intervalos son condicionales.",
+    "El conjunto fue filtrado conservadoramente, con posibles falsos positivos de deduplicación.",
+    "T0 usa una cabeza aleatoria: la diferencia combina entrenamiento de cabeza y ajuste del encoder."
+  ],
+  "provenance": {
+    "freeze_sha256": "7074e3f4c2c330eb9bafc6cb44f02dfdc6d53fce01b82ac82a2f437df3080b1f",
+    "analysis_script_sha256": "fbb8e05eae8e58564a7886ff7d405a8203ce5b977966e1e186b1bf0bd18fdeeb",
+    "prediction_sha256": {
+      "T0": "b316a4de62983d72bcf00e4c6f6cda13932ee7c9b49d009ac89651afdc4b484d",
+      "T1": "87f30b7a7cdf6ef29b3da2aead5830c3bdddb3a47c901ffeaefbcf1d3729e116"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "n_inventory": 2000,
+  "n_reference": 2000,
+  "n_eligible": 985,
+  "classes": {
+    "non_violence": 322,
+    "violence": 663
+  },
+  "exclusions": {
+    "unresolved_internal_candidate": 661,
+    "unresolved_perceptual_rwf_candidate": 334,
+    "exact_rlvs_duplicate": 13,
+    "conflicting_labels_same_content": 2,
+    "unresolved_historical_candidate": 5
+  },
+  "n_candidate_pairs": 8828,
+  "source_groups_complete": false,
+  "role": "external_exploratory",
+  "conflicting_label_groups": 1,
+  "manifest_sha256": "1a4f8fdc4b8d40cbab626e9904bc9f782b9821a35fbb5b76a1d341cf7675b457",
+  "audit_protocol_sha256": "9454789e95dba69897d2bb1d756a78ed014ce02f5a1b992e472d587bcac04912",
+  "completed_utc": "2026-11-06T17:31:04.814724+00:00"
+}
