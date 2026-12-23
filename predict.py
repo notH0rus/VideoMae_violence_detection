@@ -8,7 +8,7 @@ Uso:
     python predict.py --video clip.avi --checkpoint checkpoints/best_model.pt
     python predict.py --video clip.avi --device cpu
 
-Carga checkpoints/best_model.pt (por defecto) a través de ViolenceDetector
+Carga por defecto el T1 de la ejecución RWF publicada a través de ViolenceDetector
 (inference.py), aplica el mismo preprocesamiento de la Etapa 2 (16 frames
 uniformes, resize y normalización con VideoMAEImageProcessor), y devuelve
 la clase predicha, la confianza y el tiempo de inferencia. Imprime el
@@ -18,8 +18,11 @@ resultado en consola en formato JSON.
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from inference import MODEL_NAME_DEFAULT, ViolenceDetector
+
+DEFAULT_CHECKPOINT = Path(__file__).resolve().parent / 'runs/rwf_final_20261106T034838970246Z/checkpoints/best_model.pt'
 
 
 def main():
@@ -35,8 +38,8 @@ def main():
     parser.add_argument(
         "--checkpoint",
         type=str,
-        default="checkpoints/best_model.pt",
-        help="Ruta al checkpoint fine-tuneado (default: checkpoints/best_model.pt)",
+        default=str(DEFAULT_CHECKPOINT),
+        help="Ruta al checkpoint; por defecto se utiliza el T1 RWF publicado.",
     )
     parser.add_argument(
         "--model-name",

@@ -58,7 +58,8 @@ except ImportError as e:
         "Se necesita 'decord' instalado (ver requirements.txt de la Etapa 0)."
     ) from e
 
-from transformers import VideoMAEForVideoClassification, VideoMAEImageProcessor
+from transformers import VideoMAEForVideoClassification, VideoMAEImageProcessor, VideoMAEConfig
+from experiment_utils import file_sha256
 
 NUM_FRAMES_DEFAULT = 16
 MODEL_NAME_DEFAULT = "MCG-NJU/videomae-base-finetuned-kinetics"
@@ -92,16 +93,22 @@ class ViolenceDetector:
         self.num_frames = num_frames
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
 
-        self.processor = VideoMAEImageProcessor.from_pretrained(model_name)
+        saved_processor = self.checkpoint_path.parent / 'best_model_hf'
+        processor_source = saved_processor if (saved_processor/'preprocessor_config.json').exists() else model_name
+        self.processor = VideoMAEImageProcessor.from_pretrained(processor_source)
 
         # num_labels=2 asume clasificación binaria violencia/no_violencia
         # (ver supuestos al inicio del archivo). Si tu Etapa 3 usó otra
         # cantidad de clases, ajusta este valor.
-        self.model = VideoMAEForVideoClassification.from_pretrained(
-            model_name,
-            num_labels=2,
-            ignore_mismatched_sizes=True,
-        )
+        if (saved_processor/'config.json').exists():
+            config = VideoMAEConfig.from_pretrained(saved_processor, local_files_only=True)
+            if config.num_labels != 2:
+                raise ValueError('El checkpoint debe tener una configuración binaria.')
+            self.model = VideoMAEForVideoClassification(config)
+        else:
+            self.model = VideoMAEForVideoClassification.from_pretrained(
+                model_name, num_labels=2, ignore_mismatched_sizes=True,
+            )
         self._load_checkpoint_into_model(self.checkpoint_path)
 
         self.model.to(self.device)
@@ -110,7 +117,11 @@ class ViolenceDetector:
     # -- Carga de checkpoint, tolerante a varios formatos -------------------
 
     def _load_checkpoint_into_model(self, checkpoint_path):
-        checkpoint = torch.load(checkpoint_path, map_location=self.device)
+        checkpoint = torch.load(checkpoint_path, map_location='cpu')
+        self.checkpoint_identity = {'path': str(Path(checkpoint_path).resolve()),
+                                    'sha256': file_sha256(checkpoint_path),
+                                    'run_id': checkpoint.get('run_id') if isinstance(checkpoint,dict) else None,
+                                    'epoch': checkpoint.get('epoch') if isinstance(checkpoint,dict) else None}
 
         if isinstance(checkpoint, dict):
             if "model_state_dict" in checkpoint:
@@ -184,6 +195,8 @@ class ViolenceDetector:
     # -- Predicción -----------------------------------------------------------
 
     def _predict_from_pixel_values(self, pixel_values, source):
+        if torch.device(self.device).type == 'cuda':
+            torch.cuda.synchronize(self.device)
         t0 = time.perf_counter()
 
         with torch.no_grad():
@@ -191,6 +204,8 @@ class ViolenceDetector:
             logits = outputs.logits  # (1, 2)
             probs = F.softmax(logits, dim=-1).squeeze(0)  # (2,)
 
+        if torch.device(self.device).type == 'cuda':
+            torch.cuda.synchronize(self.device)
         t1 = time.perf_counter()
 
         label_index = int(torch.argmax(probs).item())
@@ -207,6 +222,7 @@ class ViolenceDetector:
                 for i in range(len(probs))
             },
             "inference_time_sec": round(t1 - t0, 4),
+            "checkpoint": self.checkpoint_identity,
         }
 
     def predict(self, video_path):

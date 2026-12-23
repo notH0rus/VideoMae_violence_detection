@@ -8,22 +8,16 @@ no tener que tocar código al probar valores distintos (sub-etapa 8.7).
 Cómo se llegó a los valores por defecto:
 
   BUFFER_DURATION_SEC:
-      Los clips de dataset_manifest.csv (RWF-2000/UCF-Crime, Etapa 1) duran
-      todos 5.0s exactos. Se deja un margen sobre eso (6.0s) para que,
+      Los clips RWF de entrenamiento tienen aproximadamente 5s.
+      Se deja un margen sobre eso (6.0s) para que,
       aunque la captura tenga jitter de red (frames que llegan tarde o se
       pierden), el worker de inferencia siempre tenga al menos ~5s de
       video real para muestrear los 16 frames.
 
   INFERENCE_INTERVAL_SEC:
-      resultados_T1.json reporta inference_time_sec=24.12s para 400
-      muestras en batches de 4 con fp16 (Etapa 6/7) -> ~0.24s por batch,
-      pero eso es *por lote* en evaluación offline, no el tiempo real de
-      una sola inferencia end-to-end (preprocesamiento + forward) como la
-      que corre este worker. Ese número real hay que medirlo corriendo
-      predict.py sobre un clip de prueba en la RTX 3060 (el campo
-      "inference_time_sec" que ya imprime). Se deja 2.0s como valor inicial
-      conservador; en la sub-etapa 8.7 ajusta esto según lo que midas
-      (debería alcanzar con margen si predict.py da <1s por clip).
+      Se deja 2.0s como valor inicial del prototipo. El tiempo real del
+      sistema debe medirse con captura, preprocesamiento, forward y entrega
+      incluidos. Las métricas offline de la tesis no validan esta latencia.
 
   SMOOTHING_WINDOW:
       3 predicciones recientes, con voto de mayoría (2 de 3), tal como
@@ -32,7 +26,8 @@ Cómo se llegó a los valores por defecto:
   CONFIDENCE_THRESHOLD:
       0.6 como punto de partida. Por debajo de esto, el estado mostrado es
       "uncertain" en vez de forzar violence/non_violence. Ajustar en 8.7
-      observando falsos positivos/negativos reales.
+      mediante un protocolo propio. Este valor no se utiliza en la
+      evaluación offline T0/T1, que mantiene argmax y umbral equivalente 0.5.
 
 Ver README.md de esta etapa para instrucciones de calibración.
 """
@@ -71,7 +66,8 @@ CONFIDENCE_THRESHOLD = _env_float("CONFIDENCE_THRESHOLD", 0.6)
 NUM_FRAMES = _env_int("NUM_FRAMES", 16)
 
 # --- Modelo ---------------------------------------------------------------
-CHECKPOINT_PATH = _env_str("CHECKPOINT_PATH", "checkpoints/best_model.pt")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+CHECKPOINT_PATH = _env_str("CHECKPOINT_PATH", str(PROJECT_ROOT / 'runs/rwf_final_20261106T034838970246Z/checkpoints/best_model.pt'))
 MODEL_NAME = _env_str("MODEL_NAME", "MCG-NJU/videomae-base-finetuned-kinetics")
 DEVICE = (
     os.environ.get("DEVICE") or None
