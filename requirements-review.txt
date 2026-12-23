@@ -1,0 +1,5 @@
+# Revisión estadística de los CSV publicados; no requiere PyTorch ni GPU.
+numpy>=2.0.0
+scipy>=1.7.0
+scikit-learn>=1.4.0
+matplotlib>=3.8.0
